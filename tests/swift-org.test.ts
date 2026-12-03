@@ -30,7 +30,8 @@ interface MockSite {
 
 /** Mock `fetch` for swift.org: robots.txt, a missing DocC JSON file, and an HTML page. */
 function mockSwiftOrg(site: MockSite = {}) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  // `init` is unused, but declaring it types `mock.calls` with both arguments.
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input.toString())
     const page = site.pages?.[url.toString()]
     if (page) {
@@ -329,6 +330,26 @@ describe("swift.org pages that are not DocC", () => {
       "No Swift-DocC documentation page or swift.org HTML page exists at https://www.swift.org/documentation/missing-page (https://www.swift.org/data/documentation/missing-page.json returned 404; https://www.swift.org/documentation/missing-page/ returned 404).",
     )
     await expect(result).rejects.not.toThrow(/\?|token|secret/)
+  })
+
+  it("accepts HTML media types exactly, with parameters and any case", async () => {
+    for (const contentType of [
+      "text/html-sandboxed",
+      "text/htmlx",
+      "application/xhtml+xml-foo",
+      "text/plain; charset=text/html",
+    ]) {
+      mockSwiftOrg({ htmlHeaders: { "Content-Type": contentType } })
+      await expect(fetchExternalDocumentationMarkdown(PAGE_URL)).rejects.toThrow(
+        `${PAGE_URL} is not an HTML page`,
+      )
+    }
+    for (const contentType of [" TEXT/HTML ; charset=UTF-8", "application/xhtml+xml"]) {
+      mockSwiftOrg({ htmlHeaders: { "Content-Type": contentType } })
+      await expect(fetchExternalDocumentationMarkdown(PAGE_URL)).resolves.toContain(
+        "# API Design Guidelines",
+      )
+    }
   })
 
   it("reports not found when the swift.org page is not HTML", async () => {

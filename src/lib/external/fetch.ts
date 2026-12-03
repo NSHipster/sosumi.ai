@@ -19,6 +19,7 @@ export const MAX_SWIFT_ORG_REDIRECTS = 5
 export const MAX_SWIFT_ORG_HTML_BYTES = 2 * 1024 * 1024
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
+const HTML_MEDIA_TYPES = new Set(["text/html", "application/xhtml+xml"])
 
 export function extractExternalDocumentationBasePath(sourceUrl: URL): string {
   const normalizedPath = sourceUrl.pathname.replace(/\/+$/, "")
@@ -190,8 +191,8 @@ export async function fetchSwiftOrgPageMarkdown(
     throw new Error(`Failed to fetch external page: ${response.status} ${response.statusText}`)
   }
 
-  const contentType = response.headers.get("content-type") ?? ""
-  if (!/^\s*(text\/html|application\/xhtml\+xml)\b/i.test(contentType)) {
+  const mediaType = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase()
+  if (!HTML_MEDIA_TYPES.has(mediaType)) {
     await response.body?.cancel()
     throw notFound("is not an HTML page")
   }
