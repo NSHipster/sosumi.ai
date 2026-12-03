@@ -425,6 +425,25 @@ Sitemap: https://docs.daily.co/sitemap.xml
     await expect(result).rejects.not.toBeInstanceOf(ExternalAccessError)
   })
 
+  it("should name the redirect destination when a redirected DocC lookup ends in 404", async () => {
+    const notFound = new Response("Not Found", { status: 404 })
+    // A constructed Response cannot set these, but a redirected `fetch` sets both.
+    Object.defineProperty(notFound, "redirected", { value: true })
+    Object.defineProperty(notFound, "url", {
+      value: "https://redirected.example.com/docs/data/documentation/argumentparser.json?ref=moved",
+    })
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("User-agent: *\nAllow: /", { status: 200 }))
+      .mockResolvedValueOnce(notFound)
+
+    await expect(
+      fetchExternalDocCJSON(new URL("https://redirect.example.com/documentation/argumentparser")),
+    ).rejects.toThrow(
+      "No Swift-DocC documentation page exists at https://redirect.example.com/documentation/argumentparser (https://redirected.example.com/docs/data/documentation/argumentparser.json returned 404).",
+    )
+  })
+
   it("should rewrite relative /documentation links for external origins", async () => {
     const result = await renderFromJSON(
       {
