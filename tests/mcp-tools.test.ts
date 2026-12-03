@@ -286,4 +286,31 @@ describe("MCP tools registration", () => {
     expect(result.isError).toBe(true)
     expect(result.content[0].text).toContain("not found")
   })
+
+  it("reports a missing external page as not found", async () => {
+    const { ExternalNotFoundError } = await import("../src/lib/external/policy")
+    fetchExternalDocumentationMarkdown.mockRejectedValue(
+      new ExternalNotFoundError(
+        new URL("https://www.swift.org/documentation/api-design-guidelines/?token=secret"),
+        new URL("https://www.swift.org/data/documentation/api-design-guidelines.json?ref=redirect"),
+      ),
+    )
+
+    const { createMcpServer } = await import("../src/lib/mcp")
+    createMcpServer()
+
+    const result = (await toolHandlers.get("fetchExternalDocumentation")?.({
+      url: "https://www.swift.org/documentation/api-design-guidelines/",
+    })) as { isError?: boolean; content: Array<{ text: string }> }
+
+    expect(result.isError).toBe(true)
+    expect(result.content[0].text).toBe(
+      'External documentation not found for "https://www.swift.org/documentation/api-design-guidelines/": No Swift-DocC documentation page exists at https://www.swift.org/documentation/api-design-guidelines/ (https://www.swift.org/data/documentation/api-design-guidelines.json returned 404).',
+    )
+    expect(consoleWarn).toHaveBeenCalled()
+    expect(JSON.stringify(consoleWarn.mock.calls.map(([, error]) => String(error)))).not.toMatch(
+      /\?|token|secret|ref=/,
+    )
+    expect(consoleError).not.toHaveBeenCalled()
+  })
 })

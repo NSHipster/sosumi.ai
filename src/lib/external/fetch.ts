@@ -4,6 +4,7 @@ import { webBotAuthHeaders } from "../webbotauth"
 import {
   assertExternalDocumentationAccess,
   ExternalAccessError,
+  ExternalNotFoundError,
   validateExternalDocumentationUrl,
 } from "./policy"
 import type { ExternalPolicyEnv, RobotsPolicyResult } from "./types"
@@ -57,10 +58,9 @@ export async function fetchExternalDocCJSON(
 
   if (!response.ok) {
     if (response.status === 404) {
-      throw new ExternalAccessError(
-        `External documentation page not found at ${jsonUrl.toString()}`,
-        404,
-      )
+      // `fetch` follows redirects, so name the URL that returned 404.
+      const notFoundUrl = response.redirected && response.url ? new URL(response.url) : jsonUrl
+      throw new ExternalNotFoundError(validatedUrl, notFoundUrl)
     }
 
     throw new Error(`Failed to fetch external DocC JSON: ${response.status} ${response.statusText}`)

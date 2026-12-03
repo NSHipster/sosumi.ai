@@ -7,7 +7,7 @@
 
 import { HTTPException } from "hono/http-exception"
 
-import { ExternalAccessError } from "./external/policy"
+import { ExternalAccessError, ExternalNotFoundError } from "./external/policy"
 import { NotFoundError, UpstreamNotFoundError } from "./fetch"
 import { TranscriptNotFoundError } from "./video"
 
@@ -21,7 +21,11 @@ export function isClientError(error: unknown): boolean {
   if (error instanceof UpstreamNotFoundError) {
     return false
   }
-  return error instanceof NotFoundError || error instanceof TranscriptNotFoundError
+  return (
+    error instanceof NotFoundError ||
+    error instanceof ExternalNotFoundError ||
+    error instanceof TranscriptNotFoundError
+  )
 }
 
 /**

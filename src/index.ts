@@ -27,6 +27,7 @@ import { logError } from "./lib/errors"
 import {
   decodeExternalTargetPath,
   ExternalAccessError,
+  ExternalNotFoundError,
   extractExternalDocumentationBasePath,
   fetchExternalDocCJSON,
   validateExternalDocumentationUrl,
@@ -845,6 +846,47 @@ ${renderCandidates(err.candidates)}
     )
   }
 
+  if (err instanceof ExternalNotFoundError) {
+    const accept = c.req.header("Accept")
+    if (accept?.includes("application/json")) {
+      return c.json({ error: "External documentation not found", message: err.message }, 404)
+    }
+
+    return c.text(
+      `# External Documentation Not Found
+
+${err.message}
+
+## What you can try:
+
+1. **Check the URL** - Make sure the path is correct
+2. **Check that the site uses Swift-DocC** - Sosumi reads the DocC data that the site publishes under \`/data/documentation/\`
+
+---
+*[sosumi.ai](https://sosumi.ai) - Making docs AI-readable*`,
+      404,
+      { "Content-Type": "text/markdown; charset=utf-8" },
+    )
+  }
+
+  if (err instanceof ExternalAccessError && err.status === 400) {
+    const accept = c.req.header("Accept")
+    if (accept?.includes("application/json")) {
+      return c.json({ error: "Invalid external documentation URL", message: err.message }, 400)
+    }
+
+    return c.text(
+      `# Invalid External Documentation URL
+
+${err.message}
+
+---
+*[sosumi.ai](https://sosumi.ai) - Making docs AI-readable*`,
+      400,
+      { "Content-Type": "text/markdown; charset=utf-8" },
+    )
+  }
+
   if (err instanceof ExternalAccessError) {
     const accept = c.req.header("Accept")
     if (accept?.includes("application/json")) {
@@ -853,7 +895,7 @@ ${renderCandidates(err.candidates)}
           error: "External documentation access denied",
           message: err.message,
         },
-        { status: err.status as 400 | 403 | 404 },
+        { status: err.status as 403 },
       )
     }
 
@@ -870,7 +912,7 @@ ${err.message}
 
 ---
 *[sosumi.ai](https://sosumi.ai) - Making docs AI-readable*`,
-      err.status as 400 | 403 | 404,
+      err.status as 403,
       { "Content-Type": "text/markdown; charset=utf-8" },
     )
   }

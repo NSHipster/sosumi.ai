@@ -1,10 +1,13 @@
+import { env } from "cloudflare:test"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import app from "../src/index"
 import { fetchExternalDocCJSON } from "../src/lib/external"
 import { EXTERNAL_DOC_USER_AGENT } from "../src/lib/external/fetch"
 import {
   assertExternalDocumentationAccess,
   decodeExternalTargetPath,
   ExternalAccessError,
+  ExternalNotFoundError,
   validateExternalDocumentationUrl,
 } from "../src/lib/external/policy"
 import { renderFromJSON } from "../src/lib/reference"
@@ -409,15 +412,36 @@ Sitemap: https://docs.daily.co/sitemap.xml
     ).rejects.toThrow(ExternalAccessError)
   })
 
-  it("should return external not found as ExternalAccessError with 404", async () => {
+  it("should report a missing external page as ExternalNotFoundError, not an access denial", async () => {
     global.fetch = vi
       .fn()
       .mockResolvedValueOnce(new Response("User-agent: *\nAllow: /", { status: 200 }))
       .mockResolvedValueOnce(new Response("Not Found", { status: 404 }))
 
+    const result = fetchExternalDocCJSON(
+      new URL("https://notfound.example.com/documentation/argumentparser"),
+    )
+    await expect(result).rejects.toBeInstanceOf(ExternalNotFoundError)
+    await expect(result).rejects.not.toBeInstanceOf(ExternalAccessError)
+  })
+
+  it("should name the redirect destination when a redirected DocC lookup ends in 404", async () => {
+    const notFound = new Response("Not Found", { status: 404 })
+    // A constructed Response cannot set these, but a redirected `fetch` sets both.
+    Object.defineProperty(notFound, "redirected", { value: true })
+    Object.defineProperty(notFound, "url", {
+      value: "https://redirected.example.com/docs/data/documentation/argumentparser.json?ref=moved",
+    })
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("User-agent: *\nAllow: /", { status: 200 }))
+      .mockResolvedValueOnce(notFound)
+
     await expect(
-      fetchExternalDocCJSON(new URL("https://notfound.example.com/documentation/argumentparser")),
-    ).rejects.toMatchObject({ name: "ExternalAccessError", status: 404 })
+      fetchExternalDocCJSON(new URL("https://redirect.example.com/documentation/argumentparser")),
+    ).rejects.toThrow(
+      "No Swift-DocC documentation page exists at https://redirect.example.com/documentation/argumentparser (https://redirected.example.com/docs/data/documentation/argumentparser.json returned 404).",
+    )
   })
 
   it("should rewrite relative /documentation links for external origins", async () => {
@@ -471,5 +495,126 @@ Sitemap: https://docs.daily.co/sitemap.xml
 
     expect(result).toContain("All documentation belongs to the owners of swiftlang.github.io.")
     expect(result).not.toContain("Apple Inc.")
+  })
+})
+
+describe("External documentation error responses", () => {
+  const originalFetch = global.fetch
+
+  afterEach(() => {
+    global.fetch = originalFetch
+  })
+
+  // Serve robots.txt from `robots` and answer every DocC JSON request with `json`.
+  function mockExternalHost(robots: string, json: () => Response) {
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = new URL(input instanceof Request ? input.url : input.toString())
+      if (url.pathname === "/robots.txt") {
+        return Promise.resolve(new Response(robots, { status: 200 }))
+      }
+      return Promise.resolve(json())
+    }) as typeof fetch
+  }
+
+  function requestExternal(target: string, accept?: string) {
+    return app.request(
+      `https://sosumi.ai/external/${target}`,
+      accept ? { headers: { Accept: accept } } : {},
+      env,
+    )
+  }
+
+  it("answers a missing page with 404 and a not-found page without the opt-out list", async () => {
+    mockExternalHost("User-agent: *\nAllow: /", () => new Response("Not Found", { status: 404 }))
+
+    const response = await requestExternal(
+      "https://missing-page.example.com/documentation/api-design-guidelines",
+    )
+    const body = await response.text()
+
+    expect(response.status).toBe(404)
+    expect(body).toContain("# External Documentation Not Found")
+    expect(body).toContain(
+      "No Swift-DocC documentation page exists at https://missing-page.example.com/documentation/api-design-guidelines",
+    )
+    expect(body).not.toContain("Access Denied")
+    expect(body).not.toContain("Opt-out controls")
+  })
+
+  it("keeps the query string of a missing page out of the logged error", async () => {
+    mockExternalHost("User-agent: *\nAllow: /", () => new Response("Not Found", { status: 404 }))
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {})
+
+    try {
+      // An encoded `?` reaches the route as part of the external URL.
+      const response = await requestExternal(
+        "https://query-page.example.com/documentation/argumentparser%3Ftoken%3Dsecret",
+      )
+
+      expect(response.status).toBe(404)
+      expect(await response.text()).not.toContain("secret")
+      expect(consoleWarn).toHaveBeenCalledTimes(1)
+      const [, loggedError] = consoleWarn.mock.calls[0]
+      expect(loggedError).toBeInstanceOf(ExternalNotFoundError)
+      expect(String(loggedError)).toContain(
+        "https://query-page.example.com/documentation/argumentparser",
+      )
+      expect(String(loggedError)).not.toContain("?")
+      expect(String(loggedError)).not.toContain("secret")
+    } finally {
+      consoleWarn.mockRestore()
+    }
+  })
+
+  it("answers a missing page as JSON with a not-found error", async () => {
+    mockExternalHost("User-agent: *\nAllow: /", () => new Response("Not Found", { status: 404 }))
+
+    const response = await requestExternal(
+      "https://missing-json.example.com/documentation/missing",
+      "application/json",
+    )
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ error: "External documentation not found" })
+  })
+
+  it("answers a robots.txt denial with 403 and the opt-out list", async () => {
+    mockExternalHost("User-agent: *\nDisallow: /", () => new Response("{}", { status: 200 }))
+
+    const response = await requestExternal(
+      "https://denied.example.com/documentation/argumentparser",
+    )
+    const body = await response.text()
+
+    expect(response.status).toBe(403)
+    expect(body).toContain("# External Documentation Access Denied")
+    expect(body).toContain("External host denied access for this path via robots.txt.")
+    expect(body).toContain("## Opt-out controls supported")
+  })
+
+  it("answers an X-Robots-Tag denial as JSON with an access-denied error", async () => {
+    mockExternalHost(
+      "User-agent: *\nAllow: /",
+      () => new Response("{}", { status: 200, headers: { "X-Robots-Tag": "noai" } }),
+    )
+
+    const response = await requestExternal(
+      "https://xrobots-denied.example.com/documentation/argumentparser",
+      "application/json",
+    )
+
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({ error: "External documentation access denied" })
+  })
+
+  it("answers an invalid URL with 400 and no access-denial page", async () => {
+    const response = await requestExternal(
+      "http://insecure.example.com/documentation/argumentparser",
+    )
+    const body = await response.text()
+
+    expect(response.status).toBe(400)
+    expect(body).toContain("# Invalid External Documentation URL")
+    expect(body).not.toContain("Opt-out controls")
   })
 })
