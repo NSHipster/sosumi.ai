@@ -8,9 +8,9 @@ import {
   ExternalNotFoundError,
   exceedsHtmlNesting,
   fetchExternalDocumentationMarkdown,
+  MAX_EXTERNAL_REDIRECTS,
   MAX_HTML_NESTING,
   MAX_SWIFT_ORG_HTML_BYTES,
-  MAX_SWIFT_ORG_REDIRECTS,
   renderSwiftOrgHtml,
 } from "../src/lib/external"
 import { CONTENT_TOO_DEEP } from "../src/lib/markdown"
@@ -321,6 +321,41 @@ describe("swift.org pages that are not DocC", () => {
     ])
   })
 
+  describe("robots.txt on swift.org, which redirects to www.swift.org", () => {
+    const wwwRobots = (robots: string) => ({
+      "https://swift.org/robots.txt": redirect("https://www.swift.org/robots.txt", 302),
+      "https://www.swift.org/robots.txt": () => new Response(robots, { status: 200 }),
+    })
+
+    it("follows the redirect and renders the page", async () => {
+      const fetchMock = mockSwiftOrg({ pages: wwwRobots(ALLOW_ALL_ROBOTS) })
+
+      const markdown = await fetchExternalDocumentationMarkdown(
+        "https://swift.org/documentation/api-design-guidelines",
+      )
+
+      expect(markdown).toContain(`source: ${PAGE_URL}\n`)
+      expect(requestedUrls(fetchMock).slice(0, 2)).toEqual([
+        "https://swift.org/robots.txt",
+        "https://www.swift.org/robots.txt",
+      ])
+    })
+
+    it("applies the www.swift.org rules to swift.org", async () => {
+      const fetchMock = mockSwiftOrg({
+        pages: wwwRobots("User-agent: *\nDisallow: /documentation/\n"),
+      })
+
+      await expect(
+        fetchExternalDocumentationMarkdown("https://swift.org/documentation/api-design-guidelines"),
+      ).rejects.toMatchObject({ name: "ExternalAccessError", status: 403 })
+      expect(requestedUrls(fetchMock)).toEqual([
+        "https://swift.org/robots.txt",
+        "https://www.swift.org/robots.txt",
+      ])
+    })
+  })
+
   it("applies robots.txt to the HTML page", async () => {
     mockSwiftOrg({
       robots: "User-agent: sosumi-ai\nDisallow: /documentation/api-design-guidelines/\n",
@@ -608,7 +643,7 @@ describe("swift.org pages that are not DocC", () => {
     it("stops with a 502 error after too many redirects", async () => {
       const loopUrl = (index: number) => `https://www.swift.org/documentation/loop-${index}/`
       const pages: Record<string, () => Response> = {}
-      for (let index = 0; index <= MAX_SWIFT_ORG_REDIRECTS + 1; index++) {
+      for (let index = 0; index <= MAX_EXTERNAL_REDIRECTS + 1; index++) {
         pages[loopUrl(index)] = redirect(loopUrl(index + 1))
       }
       const fetchMock = mockSwiftOrg({ pages })
@@ -620,7 +655,7 @@ describe("swift.org pages that are not DocC", () => {
       const pageRequests = requestedUrls(fetchMock).filter((url) =>
         url.startsWith("https://www.swift.org/documentation/loop-"),
       )
-      expect(pageRequests).toHaveLength(MAX_SWIFT_ORG_REDIRECTS + 1)
+      expect(pageRequests).toHaveLength(MAX_EXTERNAL_REDIRECTS + 1)
     })
   })
 
