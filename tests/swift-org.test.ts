@@ -158,8 +158,8 @@ describe("swift.org pages that are not DocC", () => {
       expect(markdown).toContain(
         [
           "    ```swift",
-          '    /// **Returns a "view" of `self` containing the same elements in**',
-          "    /// **reverse order.**",
+          '    /// Returns a "view" of `self` containing the same elements in',
+          "    /// reverse order.",
           "    func reversed() -> ReverseCollection<Self>",
           "    ```",
         ].join("\n"),
@@ -168,6 +168,54 @@ describe("swift.org pages that are not DocC", () => {
       const closingFences = markdown.match(/^ *```$/gm) ?? []
       expect(openingFences.length).toBeGreaterThan(40)
       expect(closingFences).toHaveLength(openingFences.length)
+    })
+
+    it("shows code annotations as aligned text, with links as their labels", () => {
+      expect(markdown).toContain(
+        [
+          "    /// Writes the textual representation of each    ← Summary",
+          "    /// element of `items` to the standard output.",
+          "    ///                                              ← Blank line",
+          "    /// The textual representation for each item `x` ← Additional discussion",
+        ].join("\n"),
+      )
+      expect(markdown).toContain(
+        [
+          "    /// - Parameter separator: text to be printed    ⎫",
+          "    ///   between items.                             ⎟",
+          "    /// - Parameter terminator: text to be printed   ⎬ Parameters section",
+          "    ///   at the end.                                ⎟",
+          "    ///                                              ⎭",
+        ].join("\n"),
+      )
+      expect(markdown).toContain("  x.insert(y, at: z)          “x, insert y at z”\n")
+      expect(markdown).not.toContain("<span")
+      expect(markdown).toContain("⎬ Symbol commands\n")
+    })
+
+    it("removes the page's emphasis markers from code", () => {
+      expect(markdown).toContain("  associatedtype Iterator : IteratorProtocol\n")
+      expect(markdown).toContain(
+        "  func addObserver(_ observer: NSObject, forKeyPath path: String)\n",
+      )
+      expect(markdown).toContain("    /// ...description 1...\n")
+      const codeBlocks = markdown.match(/^( *)```swift\n[\s\S]*?^\1```$/gm) ?? []
+      expect(codeBlocks.length).toBeGreaterThan(40)
+      for (const block of codeBlocks) {
+        expect(block).not.toMatch(/\*\*|\*\S/)
+      }
+    })
+
+    it("decodes escaped characters in code and keeps generic parameters", () => {
+      expect(markdown).toContain("    allocate: (_ byteCount: Int) -> UnsafePointer<Void>\n")
+      expect(markdown).not.toContain("&lt;")
+      expect(markdown).toContain("    public func print<Target: OutputStreamType>(\n")
+      expect(markdown).toContain(" mutating func replaceRange(_ r: Range<Index>, with: [E])\n")
+    })
+
+    it("uses one level of strong text for a definition term", () => {
+      expect(markdown).toContain("\n**Term of Art**\n")
+      expect(markdown).not.toContain("****")
     })
 
     it("keeps tables", () => {
@@ -803,6 +851,63 @@ describe("swift.org pages that are not DocC", () => {
         status: 403,
       })
     })
+  })
+
+  describe("code that a page script renders as HTML", () => {
+    const script = `<script>
+var elements = document.querySelectorAll("pre code");
+for (i in elements) {
+    var element = elements[i];
+    if (element.textContent) {
+        element.innerHTML = element.textContent
+            .replace(/\\*\\*([^\\*]+)\\*\\*/g, "<strong>$1</strong>")
+            .replace(/\\*([^\\*]+)\\*/g, "<em>$1</em>");
+    }
+}
+</script>`
+    const code = [
+      "let area = width * height * depth",
+      "let **name** = *value*",
+      "&amp;lt;tag&amp;gt; &amp;#x41; &amp;amp;",
+    ].join("\n")
+    const render = (html: string) => {
+      const result = renderSwiftOrgHtml(html, new URL(PAGE_URL))
+      if (result.kind !== "page") {
+        throw new Error(`Expected a page, got ${result.kind}`)
+      }
+      return result.markdown
+    }
+
+    it("removes markers and decodes characters only when the page has the script", () => {
+      const markdown = render(
+        `<main><article><pre><code>${code}</code></pre>${script}</article></main>`,
+      )
+      expect(markdown).toContain(
+        "```\nlet area = width * height * depth\nlet name = value\n<tag> A &\n```",
+      )
+    })
+
+    it("keeps code text literal on pages without the script", () => {
+      const markdown = render(`<main><article><pre><code>${code}</code></pre></article></main>`)
+      expect(markdown).toContain(
+        "```\nlet area = width * height * depth\nlet **name** = *value*\n&lt;tag&gt; &#x41; &amp;\n```",
+      )
+    })
+
+    it("leaves preformatted text without a code element unchanged", () => {
+      const markdown = render(
+        `<main><article><pre>let **name** = 1</pre>${script}</article></main>`,
+      )
+      expect(markdown).toContain("```\nlet **name** = 1\n```")
+    })
+  })
+
+  it("collapses nested strong and emphasis to one level", () => {
+    const result = renderSwiftOrgHtml(
+      "<main><article><p><strong>a <b>b</b></strong> <em>c <i>d</i></em> <strong><em>e</em></strong></p><dl><dt><b>f</b></dt></dl></article></main>",
+      new URL(PAGE_URL),
+    )
+    expect(result.kind === "page" && result.markdown).toContain("**a b** *c d* ***e***\n\n**f**\n")
   })
 
   it("encodes parentheses in link and image URLs", () => {
