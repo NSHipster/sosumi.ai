@@ -4,6 +4,7 @@ import { z } from "zod"
 import { logError } from "./errors"
 import type { ExternalPolicyEnv } from "./external"
 import { fetchExternalDocumentationMarkdown } from "./external"
+import { ExternalNotFoundError } from "./external/policy"
 import { fetchHIGPageData, renderHIGFromJSON } from "./hig"
 import { PUBLISHER_DOMAIN } from "./identity"
 import { fetchDocumentationPage, renderFromJSON } from "./reference"
@@ -316,7 +317,10 @@ export function createMcpServer(externalPolicyEnv: ExternalPolicyEnv = {}) {
           content: [
             {
               type: "text" as const,
-              text: `Error fetching external content for "${url}": ${errorMessage}`,
+              text:
+                error instanceof ExternalNotFoundError
+                  ? `External documentation not found for "${url}": ${errorMessage}`
+                  : `Error fetching external content for "${url}": ${errorMessage}`,
             },
           ],
         }

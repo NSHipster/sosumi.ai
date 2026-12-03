@@ -21,6 +21,20 @@ export class ExternalAccessError extends Error {
   }
 }
 
+/**
+ * An external page with no Swift-DocC data, which is not an access denial.
+ */
+export class ExternalNotFoundError extends Error {
+  readonly status = 404
+
+  constructor(sourceUrl: URL, jsonUrl: URL) {
+    super(
+      `No Swift-DocC documentation page exists at ${sourceUrl.toString()} (${jsonUrl.toString()} returned 404).`,
+    )
+    this.name = "ExternalNotFoundError"
+  }
+}
+
 export function validateExternalDocumentationUrl(rawUrl: string): URL {
   if (!rawUrl || hasControlOrWhitespace(rawUrl)) {
     throw new ExternalAccessError("Invalid external URL.", 400)
