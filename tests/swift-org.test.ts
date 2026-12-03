@@ -8,9 +8,9 @@ import {
   ExternalNotFoundError,
   exceedsHtmlNesting,
   fetchExternalDocumentationMarkdown,
+  MAX_EXTERNAL_REDIRECTS,
   MAX_HTML_NESTING,
   MAX_SWIFT_ORG_HTML_BYTES,
-  MAX_SWIFT_ORG_REDIRECTS,
   renderSwiftOrgHtml,
 } from "../src/lib/external"
 import { CONTENT_TOO_DEEP } from "../src/lib/markdown"
@@ -608,7 +608,7 @@ describe("swift.org pages that are not DocC", () => {
     it("stops with a 502 error after too many redirects", async () => {
       const loopUrl = (index: number) => `https://www.swift.org/documentation/loop-${index}/`
       const pages: Record<string, () => Response> = {}
-      for (let index = 0; index <= MAX_SWIFT_ORG_REDIRECTS + 1; index++) {
+      for (let index = 0; index <= MAX_EXTERNAL_REDIRECTS + 1; index++) {
         pages[loopUrl(index)] = redirect(loopUrl(index + 1))
       }
       const fetchMock = mockSwiftOrg({ pages })
@@ -620,7 +620,7 @@ describe("swift.org pages that are not DocC", () => {
       const pageRequests = requestedUrls(fetchMock).filter((url) =>
         url.startsWith("https://www.swift.org/documentation/loop-"),
       )
-      expect(pageRequests).toHaveLength(MAX_SWIFT_ORG_REDIRECTS + 1)
+      expect(pageRequests).toHaveLength(MAX_EXTERNAL_REDIRECTS + 1)
     })
   })
 

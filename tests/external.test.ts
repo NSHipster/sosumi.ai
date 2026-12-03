@@ -1,7 +1,12 @@
 import { env } from "cloudflare:test"
+import { HTTPException } from "hono/http-exception"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import app from "../src/index"
-import { fetchExternalDocCJSON } from "../src/lib/external"
+import {
+  buildExternalDocCJsonUrl,
+  fetchExternalDocCJSON,
+  MAX_EXTERNAL_REDIRECTS,
+} from "../src/lib/external"
 import { EXTERNAL_DOC_USER_AGENT } from "../src/lib/external/fetch"
 import {
   assertExternalDocumentationAccess,
@@ -11,6 +16,45 @@ import {
   validateExternalDocumentationUrl,
 } from "../src/lib/external/policy"
 import { renderFromJSON } from "../src/lib/reference"
+
+/**
+ * Mock `fetch` with responses for exact URLs. Other robots.txt files allow
+ * everything, and other URLs return 404.
+ */
+function mockSite(pages: Record<string, () => Response>) {
+  // `init` is unused, but declaring it types `mock.calls` with both arguments.
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : input.toString()
+    const page = pages[url]
+    if (page) {
+      return page()
+    }
+    if (new URL(url).pathname === "/robots.txt") {
+      return new Response("User-agent: *\nAllow: /\n", { status: 200 })
+    }
+    return new Response("Not Found", { status: 404 })
+  })
+  global.fetch = fetchMock as unknown as typeof fetch
+  return fetchMock
+}
+
+function requestedUrls(fetchMock: ReturnType<typeof mockSite>): string[] {
+  return fetchMock.mock.calls.map(([input]) =>
+    input instanceof Request ? input.url : input.toString(),
+  )
+}
+
+function redirect(location: string, status = 301): () => Response {
+  return () => new Response(null, { status, headers: { Location: location } })
+}
+
+function json(body: unknown): () => Response {
+  return () =>
+    new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    })
+}
 
 describe("External Swift-DocC support", () => {
   const originalFetch = global.fetch
@@ -425,23 +469,224 @@ Sitemap: https://docs.daily.co/sitemap.xml
     await expect(result).rejects.not.toBeInstanceOf(ExternalAccessError)
   })
 
-  it("should name the redirect destination when a redirected DocC lookup ends in 404", async () => {
-    const notFound = new Response("Not Found", { status: 404 })
-    // A constructed Response cannot set these, but a redirected `fetch` sets both.
-    Object.defineProperty(notFound, "redirected", { value: true })
-    Object.defineProperty(notFound, "url", {
-      value: "https://redirected.example.com/docs/data/documentation/argumentparser.json?ref=moved",
-    })
-    global.fetch = vi
-      .fn()
-      .mockResolvedValueOnce(new Response("User-agent: *\nAllow: /", { status: 200 }))
-      .mockResolvedValueOnce(notFound)
+  it("builds the DocC JSON URL on the requested host, even for a path that starts with //", () => {
+    const jsonUrl = buildExternalDocCJsonUrl(
+      new URL("https://docs.example.com//evil.example/documentation/argumentparser?ref=x"),
+    )
+
+    expect(jsonUrl.host).toBe("docs.example.com")
+    expect(jsonUrl.toString()).toBe(
+      "https://docs.example.com//evil.example/data/documentation/argumentparser.json",
+    )
+  })
+
+  it("does not request another host for a DocC path that starts with //", async () => {
+    const fetchMock = mockSite({})
 
     await expect(
-      fetchExternalDocCJSON(new URL("https://redirect.example.com/documentation/argumentparser")),
-    ).rejects.toThrow(
-      "No Swift-DocC documentation page exists at https://redirect.example.com/documentation/argumentparser (https://redirected.example.com/docs/data/documentation/argumentparser.json returned 404).",
-    )
+      fetchExternalDocCJSON(
+        new URL("https://slashes.example.com//evil.example/documentation/argumentparser"),
+      ),
+    ).rejects.toBeInstanceOf(ExternalNotFoundError)
+    expect(
+      requestedUrls(fetchMock).every((url) => url.startsWith("https://slashes.example.com/")),
+    ).toBe(true)
+  })
+
+  describe("DocC JSON redirects", () => {
+    const JSON_PATH = "/data/documentation/argumentparser.json"
+
+    it("follows a redirect within the host one request at a time", async () => {
+      const fetchMock = mockSite({
+        [`https://within.example.com${JSON_PATH}`]: redirect(
+          "/v2/data/documentation/argumentparser.json",
+        ),
+        "https://within.example.com/v2/data/documentation/argumentparser.json": json({
+          metadata: { title: "Moved" },
+        }),
+      })
+
+      const data = await fetchExternalDocCJSON(
+        new URL("https://within.example.com/documentation/argumentparser"),
+      )
+
+      expect(data.metadata?.title).toBe("Moved")
+      expect(requestedUrls(fetchMock)).toEqual([
+        "https://within.example.com/robots.txt",
+        `https://within.example.com${JSON_PATH}`,
+        "https://within.example.com/v2/data/documentation/argumentparser.json",
+      ])
+      for (const [, init] of fetchMock.mock.calls) {
+        expect(init).toMatchObject({ redirect: "manual" })
+      }
+    })
+
+    it("checks robots.txt on another host before it requests the redirect target", async () => {
+      const fetchMock = mockSite({
+        [`https://from.example.com${JSON_PATH}`]: redirect(
+          `https://to.example.com${JSON_PATH}?ref=moved`,
+          302,
+        ),
+      })
+
+      const result = fetchExternalDocCJSON(
+        new URL("https://from.example.com/documentation/argumentparser"),
+      )
+
+      await expect(result).rejects.toThrow(
+        `No Swift-DocC documentation page exists at https://from.example.com/documentation/argumentparser (https://to.example.com${JSON_PATH} returned 404).`,
+      )
+      expect(requestedUrls(fetchMock)).toEqual([
+        "https://from.example.com/robots.txt",
+        `https://from.example.com${JSON_PATH}`,
+        "https://to.example.com/robots.txt",
+        `https://to.example.com${JSON_PATH}?ref=moved`,
+      ])
+    })
+
+    it("does not request a redirect target on a host that the host policy blocks", async () => {
+      const fetchMock = mockSite({
+        [`https://allowed.example.com${JSON_PATH}`]: redirect(
+          `https://blocked.example.net${JSON_PATH}`,
+        ),
+      })
+
+      await expect(
+        fetchExternalDocCJSON(new URL("https://allowed.example.com/documentation/argumentparser"), {
+          EXTERNAL_DOC_HOST_BLOCKLIST: "blocked.example.net",
+        }),
+      ).rejects.toThrow(/blocked by configuration/)
+      expect(requestedUrls(fetchMock).some((url) => url.includes("blocked.example.net"))).toBe(
+        false,
+      )
+    })
+
+    it("does not request a redirect target on a private host", async () => {
+      const fetchMock = mockSite({
+        [`https://ssrf.example.com${JSON_PATH}`]: redirect("https://127.0.0.1/secret"),
+      })
+
+      await expect(
+        fetchExternalDocCJSON(new URL("https://ssrf.example.com/documentation/argumentparser")),
+      ).rejects.toThrow(/local or private host/)
+      expect(requestedUrls(fetchMock).some((url) => url.includes("127.0.0.1"))).toBe(false)
+    })
+
+    it("does not request an HTTP redirect target", async () => {
+      const fetchMock = mockSite({
+        [`https://plain.example.com${JSON_PATH}`]: redirect(
+          `http://plain.example.com${JSON_PATH}?token=secret`,
+        ),
+      })
+
+      const result = fetchExternalDocCJSON(
+        new URL("https://plain.example.com/documentation/argumentparser?ref=link"),
+      )
+
+      await expect(result).rejects.toMatchObject({
+        status: 502,
+        message: `https://plain.example.com${JSON_PATH} redirected to an unsupported URL.`,
+      })
+      expect(requestedUrls(fetchMock).some((url) => url.startsWith("http:"))).toBe(false)
+    })
+
+    it("does not request a redirect target that robots.txt disallows", async () => {
+      const fetchMock = mockSite({
+        "https://robots-redirect.example.com/robots.txt": () =>
+          new Response("User-agent: *\nDisallow: /private/\n", { status: 200 }),
+        [`https://robots-redirect.example.com${JSON_PATH}`]: redirect(`/private${JSON_PATH}`),
+      })
+
+      await expect(
+        fetchExternalDocCJSON(
+          new URL("https://robots-redirect.example.com/documentation/argumentparser"),
+        ),
+      ).rejects.toMatchObject({ name: "ExternalAccessError", status: 403 })
+      expect(requestedUrls(fetchMock)).not.toContain(
+        `https://robots-redirect.example.com/private${JSON_PATH}`,
+      )
+    })
+
+    it("stops with a 502 error, without the query string, after too many redirects", async () => {
+      const loopUrl = (index: number) => `https://loop.example.com/loop-${index}.json?ref=x`
+      const pages: Record<string, () => Response> = {
+        [`https://loop.example.com${JSON_PATH}`]: redirect(loopUrl(0)),
+      }
+      for (let index = 0; index <= MAX_EXTERNAL_REDIRECTS + 1; index++) {
+        pages[loopUrl(index)] = redirect(loopUrl(index + 1))
+      }
+      const fetchMock = mockSite(pages)
+
+      const result = fetchExternalDocCJSON(
+        new URL("https://loop.example.com/documentation/argumentparser"),
+      )
+
+      await expect(result).rejects.toBeInstanceOf(HTTPException)
+      await expect(result).rejects.toMatchObject({
+        status: 502,
+        message: `https://loop.example.com/loop-${MAX_EXTERNAL_REDIRECTS - 1}.json redirected more than ${MAX_EXTERNAL_REDIRECTS} times.`,
+      })
+      const jsonRequests = requestedUrls(fetchMock).filter((url) => !url.endsWith("/robots.txt"))
+      expect(jsonRequests).toHaveLength(MAX_EXTERNAL_REDIRECTS + 1)
+    })
+  })
+
+  describe("robots.txt redirects", () => {
+    it("follows a redirect to robots.txt on the same host and applies its rules", async () => {
+      const fetchMock = mockSite({
+        "https://robots-moved.example.com/robots.txt": redirect("/site/robots.txt"),
+        "https://robots-moved.example.com/site/robots.txt": () =>
+          new Response("User-agent: *\nDisallow: /documentation/\n", { status: 200 }),
+      })
+
+      await expect(
+        assertExternalDocumentationAccess(
+          new URL("https://robots-moved.example.com/documentation/example"),
+          {},
+        ),
+      ).rejects.toMatchObject({ name: "ExternalAccessError", status: 403 })
+      expect(requestedUrls(fetchMock)).toEqual([
+        "https://robots-moved.example.com/robots.txt",
+        "https://robots-moved.example.com/site/robots.txt",
+      ])
+      for (const [, init] of fetchMock.mock.calls) {
+        expect(init).toMatchObject({ redirect: "manual" })
+      }
+    })
+
+    it.each([
+      ["another host", "off-host.example", "https://elsewhere.example.net/robots.txt"],
+      ["HTTP", "off-http.example", "http://docs.off-http.example/robots.txt"],
+    ])("treats a redirect to %s as a missing robots.txt", async (_name, root, target) => {
+      const fetchMock = mockSite({
+        [`https://docs.${root}/robots.txt`]: redirect(target),
+        [`https://${root}/robots.txt`]: () =>
+          new Response("User-agent: *\nDisallow: /documentation/\n", { status: 200 }),
+      })
+
+      // As for a 404, Sosumi falls back to the root domain's robots.txt.
+      await expect(
+        assertExternalDocumentationAccess(
+          new URL(`https://docs.${root}/documentation/example`),
+          {},
+        ),
+      ).rejects.toMatchObject({ name: "ExternalAccessError", status: 403 })
+      expect(requestedUrls(fetchMock)).toEqual([
+        `https://docs.${root}/robots.txt`,
+        `https://${root}/robots.txt`,
+      ])
+    })
+
+    it("treats a robots.txt redirect loop as a missing robots.txt", async () => {
+      const fetchMock = mockSite({
+        "https://robots-loop.com/robots.txt": redirect("/robots.txt"),
+      })
+
+      await expect(
+        assertExternalDocumentationAccess(new URL("https://robots-loop.com/documentation/x"), {}),
+      ).resolves.toBeUndefined()
+      expect(requestedUrls(fetchMock)).toHaveLength(MAX_EXTERNAL_REDIRECTS + 1)
+    })
   })
 
   it("should rewrite relative /documentation links for external origins", async () => {
