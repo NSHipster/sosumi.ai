@@ -358,6 +358,15 @@ npm run test:run      # Run tests once
 > npm run -s cli -- fetch https://developer.apple.com/documentation/swift/array | bat -l md
 > ```
 
+### Response Cache
+
+Rendered documentation, HIG, and video transcript pages
+are kept in Cloudflare's edge cache for up to 24 hours,
+and the entries persist across deploys.
+When a change alters rendered output,
+increment `RESPONSE_CACHE_VERSION` in `src/lib/response-cache.ts`
+so that the deploy serves newly rendered pages.
+
 ### Code Quality
 
 This project uses [Biome](https://biomejs.dev/)

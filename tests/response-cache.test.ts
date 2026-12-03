@@ -2,6 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import app from "../src/index"
 import { A2A_MEDIA_TYPE, A2A_PROTOCOL_VERSION, type A2AMessageResponse } from "../src/lib/a2a"
+import { RESPONSE_CACHE_NAME, RESPONSE_CACHE_VERSION } from "../src/lib/response-cache"
 import arrayData from "./fixtures/reference/array.json"
 
 const originalFetch = globalThis.fetch
@@ -36,6 +37,10 @@ describe("response cache", () => {
 
   afterEach(() => {
     globalThis.fetch = originalFetch
+  })
+
+  it("includes the cache version in the cache name", () => {
+    expect(RESPONSE_CACHE_NAME).toBe(`sosumi-cache-v${RESPONSE_CACHE_VERSION}`)
   })
 
   it("serves a repeated documentation request from the cache", async () => {
