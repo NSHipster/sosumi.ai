@@ -847,6 +847,10 @@ ${renderCandidates(err.candidates)}
       return c.json({ error: "External documentation not found", message: err.message }, 404)
     }
 
+    const sourceAdvice = err.triedHtmlPage
+      ? "2. **Check that the page exists on swift.org** - Sosumi reads the DocC data under `/data/documentation/`, then the article in the page's HTML"
+      : "2. **Check that the site uses Swift-DocC** - Sosumi reads the DocC data that the site publishes under `/data/documentation/`"
+
     return c.text(
       `# External Documentation Not Found
 
@@ -855,7 +859,7 @@ ${err.message}
 ## What you can try:
 
 1. **Check the URL** - Make sure the path is correct
-2. **Check that the site uses Swift-DocC** - Sosumi reads the DocC data that the site publishes under \`/data/documentation/\`
+${sourceAdvice}
 
 ---
 *[sosumi.ai](https://sosumi.ai) - Making docs AI-readable*`,

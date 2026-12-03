@@ -1,12 +1,16 @@
 import { env } from "cloudflare:test"
+import { HTTPException } from "hono/http-exception"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import app from "../src/index"
 import {
   buildSwiftOrgPageUrl,
   ExternalNotFoundError,
   fetchExternalDocumentationMarkdown,
+  MAX_SWIFT_ORG_HTML_BYTES,
+  MAX_SWIFT_ORG_REDIRECTS,
   renderSwiftOrgHtml,
 } from "../src/lib/external"
+import { CONTENT_TOO_DEEP } from "../src/lib/markdown"
 import apiDesignGuidelinesHtml from "./fixtures/external/swift-org-api-design-guidelines.html?raw"
 
 const PAGE_URL = "https://www.swift.org/documentation/api-design-guidelines/"
@@ -18,12 +22,18 @@ interface MockSite {
   docCJson?: unknown
   html?: string
   htmlHeaders?: Record<string, string>
+  /** Responses for exact URLs, checked before the defaults. */
+  pages?: Record<string, () => Response>
 }
 
 /** Mock `fetch` for swift.org: robots.txt, a missing DocC JSON file, and an HTML page. */
 function mockSwiftOrg(site: MockSite = {}) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = new URL(input instanceof Request ? input.url : input.toString())
+    const page = site.pages?.[url.toString()]
+    if (page) {
+      return page()
+    }
     if (url.pathname === "/robots.txt") {
       return new Response(site.robots ?? ALLOW_ALL_ROBOTS, { status: 200 })
     }
@@ -54,6 +64,22 @@ function requestedUrls(fetchMock: ReturnType<typeof mockSwiftOrg>): string[] {
   )
 }
 
+function redirect(location: string, status = 301): () => Response {
+  return () => new Response(null, { status, headers: { Location: location } })
+}
+
+/** Render an HTML snippet as the article of a swift.org page. */
+function renderArticle(articleHtml: string): string {
+  const result = renderSwiftOrgHtml(
+    `<html><head><title>Test | Swift.org</title></head><body><main><article>${articleHtml}</article></main></body></html>`,
+    new URL(PAGE_URL),
+  )
+  if (result.kind !== "page") {
+    throw new Error(`Expected a page, got ${result.kind}`)
+  }
+  return result.markdown
+}
+
 function withoutTimestamp(markdown: string): string {
   return markdown.replace(/^timestamp: .*$/m, "")
 }
@@ -77,7 +103,11 @@ describe("swift.org pages that are not DocC", () => {
   })
 
   describe("renderSwiftOrgHtml", () => {
-    const { markdown, title } = renderSwiftOrgHtml(apiDesignGuidelinesHtml, new URL(PAGE_URL))
+    const result = renderSwiftOrgHtml(apiDesignGuidelinesHtml, new URL(PAGE_URL))
+    if (result.kind !== "page") {
+      throw new Error(`Expected a page, got ${result.kind}`)
+    }
+    const { markdown, title } = result
 
     it("renders the page title as front matter and a heading", () => {
       expect(title).toBe("API Design Guidelines")
@@ -299,49 +329,6 @@ describe("swift.org pages that are not DocC", () => {
     await expect(result).rejects.not.toThrow(/\?|token|secret/)
   })
 
-  it("names the redirect destination when the swift.org page redirects to a 404", async () => {
-    const swiftOrg = mockSwiftOrg()
-    global.fetch = vi.fn(async (input: RequestInfo | URL) => {
-      const url = input instanceof Request ? input.url : input.toString()
-      if (url !== "https://www.swift.org/documentation/old-page/?ref=link") {
-        return swiftOrg(input)
-      }
-      const notFound = new Response("Not Found", { status: 404 })
-      // A constructed Response cannot set these, but a redirected `fetch` sets both.
-      Object.defineProperty(notFound, "redirected", { value: true })
-      Object.defineProperty(notFound, "url", {
-        value: "https://www.swift.org/documentation/new-page/?ref=moved",
-      })
-      return notFound
-    }) as unknown as typeof fetch
-
-    await expect(
-      fetchExternalDocumentationMarkdown("https://www.swift.org/documentation/old-page?ref=link"),
-    ).rejects.toThrow(
-      "No Swift-DocC documentation page or swift.org HTML page exists at https://www.swift.org/documentation/old-page (https://www.swift.org/data/documentation/old-page.json returned 404; https://www.swift.org/documentation/new-page/ returned 404).",
-    )
-  })
-
-  it("reports not found when the swift.org page redirects off swift.org", async () => {
-    const swiftOrg = mockSwiftOrg()
-    global.fetch = vi.fn(async (input: RequestInfo | URL) => {
-      const url = input instanceof Request ? input.url : input.toString()
-      if (url !== PAGE_URL) {
-        return swiftOrg(input)
-      }
-      const page = new Response(apiDesignGuidelinesHtml, {
-        headers: { "Content-Type": "text/html" },
-      })
-      Object.defineProperty(page, "redirected", { value: true })
-      Object.defineProperty(page, "url", { value: "https://example.com/elsewhere?id=1" })
-      return page
-    }) as unknown as typeof fetch
-
-    await expect(fetchExternalDocumentationMarkdown(PAGE_URL)).rejects.toThrow(
-      "; https://example.com/elsewhere is not on swift.org).",
-    )
-  })
-
   it("reports not found when the swift.org page is not HTML", async () => {
     mockSwiftOrg({ htmlHeaders: { "Content-Type": "application/pdf" } })
 
@@ -409,5 +396,299 @@ describe("swift.org pages that are not DocC", () => {
       "https://docs.example.org/robots.txt",
       "https://docs.example.org/data/documentation/guide.json",
     ])
+  })
+  describe("redirects", () => {
+    const OLD_PAGE_URL = "https://www.swift.org/documentation/old-page/"
+
+    it("follows a redirect within swift.org one request at a time and renders the final URL", async () => {
+      const fetchMock = mockSwiftOrg({
+        pages: { [OLD_PAGE_URL]: redirect("/documentation/api-design-guidelines/") },
+      })
+
+      const markdown = await fetchExternalDocumentationMarkdown(
+        "https://www.swift.org/documentation/old-page",
+      )
+
+      expect(requestedUrls(fetchMock)).toEqual([
+        "https://www.swift.org/robots.txt",
+        "https://www.swift.org/data/documentation/old-page.json",
+        OLD_PAGE_URL,
+        PAGE_URL,
+      ])
+      for (const [input, init] of fetchMock.mock.calls.slice(2)) {
+        expect(input).toBeTypeOf("string")
+        expect(init).toMatchObject({ redirect: "manual" })
+      }
+      expect(markdown).toContain(`source: ${PAGE_URL}\n`)
+      expect(markdown).toContain(`- [Introduction](${PAGE_URL}#introduction)`)
+    })
+
+    it("names the redirect destination, without its query, when it returns 404", async () => {
+      mockSwiftOrg({
+        pages: {
+          "https://www.swift.org/documentation/old-page/?ref=link": redirect(
+            "https://www.swift.org/documentation/new-page/?ref=moved",
+          ),
+        },
+      })
+
+      await expect(
+        fetchExternalDocumentationMarkdown("https://www.swift.org/documentation/old-page?ref=link"),
+      ).rejects.toThrow(
+        "No Swift-DocC documentation page or swift.org HTML page exists at https://www.swift.org/documentation/old-page (https://www.swift.org/data/documentation/old-page.json returned 404; https://www.swift.org/documentation/new-page/ returned 404).",
+      )
+    })
+
+    it("does not request a redirect target off swift.org", async () => {
+      const fetchMock = mockSwiftOrg({
+        pages: { [PAGE_URL]: redirect("https://example.com/elsewhere?id=1", 302) },
+      })
+
+      const result = fetchExternalDocumentationMarkdown(PAGE_URL)
+
+      await expect(result).rejects.toBeInstanceOf(ExternalNotFoundError)
+      await expect(result).rejects.toThrow(
+        `; ${PAGE_URL} redirected to https://example.com/elsewhere, which is not an HTTPS swift.org page).`,
+      )
+      expect(requestedUrls(fetchMock).some((url) => url.includes("example.com"))).toBe(false)
+    })
+
+    it("does not request an HTTP redirect target", async () => {
+      const fetchMock = mockSwiftOrg({
+        pages: {
+          [OLD_PAGE_URL]: redirect("http://www.swift.org/documentation/api-design-guidelines/"),
+        },
+      })
+
+      await expect(fetchExternalDocumentationMarkdown(OLD_PAGE_URL)).rejects.toBeInstanceOf(
+        ExternalNotFoundError,
+      )
+      expect(requestedUrls(fetchMock)).not.toContain(
+        "http://www.swift.org/documentation/api-design-guidelines/",
+      )
+      expect(requestedUrls(fetchMock)).not.toContain(PAGE_URL)
+    })
+
+    it("does not request a redirect target that robots.txt disallows", async () => {
+      const fetchMock = mockSwiftOrg({
+        robots: "User-agent: *\nDisallow: /documentation/api-design-guidelines/\n",
+        pages: { [OLD_PAGE_URL]: redirect("/documentation/api-design-guidelines/") },
+      })
+
+      await expect(fetchExternalDocumentationMarkdown(OLD_PAGE_URL)).rejects.toMatchObject({
+        name: "ExternalAccessError",
+        status: 403,
+      })
+      expect(requestedUrls(fetchMock)).toContain(OLD_PAGE_URL)
+      expect(requestedUrls(fetchMock)).not.toContain(PAGE_URL)
+    })
+
+    it("does not request a redirect target that the host policy blocks", async () => {
+      const fetchMock = mockSwiftOrg({
+        pages: {
+          [OLD_PAGE_URL]: redirect("https://swift.org/documentation/api-design-guidelines/"),
+        },
+      })
+
+      await expect(
+        fetchExternalDocumentationMarkdown(OLD_PAGE_URL, {
+          EXTERNAL_DOC_HOST_ALLOWLIST: "www.swift.org",
+        }),
+      ).rejects.toThrow(/not allowlisted/)
+      expect(requestedUrls(fetchMock)).not.toContain(
+        "https://swift.org/documentation/api-design-guidelines/",
+      )
+    })
+
+    it("stops with a 502 error after too many redirects", async () => {
+      const loopUrl = (index: number) => `https://www.swift.org/documentation/loop-${index}/`
+      const pages: Record<string, () => Response> = {}
+      for (let index = 0; index <= MAX_SWIFT_ORG_REDIRECTS + 1; index++) {
+        pages[loopUrl(index)] = redirect(loopUrl(index + 1))
+      }
+      const fetchMock = mockSwiftOrg({ pages })
+
+      const result = fetchExternalDocumentationMarkdown(loopUrl(0))
+
+      await expect(result).rejects.toBeInstanceOf(HTTPException)
+      await expect(result).rejects.toMatchObject({ status: 502 })
+      const pageRequests = requestedUrls(fetchMock).filter((url) =>
+        url.startsWith("https://www.swift.org/documentation/loop-"),
+      )
+      expect(pageRequests).toHaveLength(MAX_SWIFT_ORG_REDIRECTS + 1)
+    })
+  })
+
+  it("logs a not-found error whose fields hold no query string", async () => {
+    mockSwiftOrg()
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {})
+
+    try {
+      const response = await app.request(
+        "https://sosumi.ai/external/https://www.swift.org/documentation/missing-page%3Ftoken%3Dsecret",
+        { headers: { Accept: "text/markdown" } },
+        { ASSETS: env.ASSETS, NODE_ENV: "development" },
+      )
+
+      expect(response.status).toBe(404)
+      expect(consoleWarn).toHaveBeenCalledTimes(1)
+      const [, loggedError] = consoleWarn.mock.calls[0]
+      expect(loggedError).toBeInstanceOf(ExternalNotFoundError)
+      expect({ ...loggedError }).toEqual({
+        status: 404,
+        name: "ExternalNotFoundError",
+        notFoundLocation: "https://www.swift.org/data/documentation/missing-page.json",
+        triedHtmlPage: true,
+      })
+      for (const value of [
+        String(loggedError),
+        JSON.stringify(loggedError),
+        (loggedError as Error).stack ?? "",
+      ]) {
+        expect(value).not.toMatch(/\?|token|secret/)
+      }
+    } finally {
+      consoleWarn.mockRestore()
+    }
+  })
+
+  describe("limits", () => {
+    it("rejects a page whose Content-Length is over the limit, with a 502 on the route", async () => {
+      mockSwiftOrg({
+        htmlHeaders: { "Content-Length": String(MAX_SWIFT_ORG_HTML_BYTES + 1) },
+      })
+
+      const result = fetchExternalDocumentationMarkdown(PAGE_URL)
+      await expect(result).rejects.toBeInstanceOf(HTTPException)
+      await expect(result).rejects.toMatchObject({
+        status: 502,
+        message: `${PAGE_URL} is larger than the 2 MB limit for swift.org pages.`,
+      })
+
+      const response = await app.request(
+        `https://sosumi.ai/external/${PAGE_URL}`,
+        { headers: { Accept: "application/json" } },
+        { ASSETS: env.ASSETS, NODE_ENV: "development" },
+      )
+      expect(response.status).toBe(502)
+    })
+
+    it("stops reading a streamed page once it passes the limit", async () => {
+      const chunk = new TextEncoder().encode("<p>".padEnd(64 * 1024, "x"))
+      let chunksPulled = 0
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          chunksPulled++
+          controller.enqueue(chunk)
+        },
+      })
+      mockSwiftOrg({
+        pages: {
+          [PAGE_URL]: () =>
+            new Response(body, { headers: { "Content-Type": "text/html; charset=UTF-8" } }),
+        },
+      })
+
+      await expect(fetchExternalDocumentationMarkdown(PAGE_URL)).rejects.toMatchObject({
+        status: 502,
+      })
+      expect(chunksPulled * chunk.byteLength).toBeLessThan(MAX_SWIFT_ORG_HTML_BYTES * 2)
+    })
+
+    it("bounds deeply nested content, code text, and titles", () => {
+      const depth = 5000
+      const nested = (tag: string, inner: string) =>
+        `${`<${tag}>`.repeat(depth)}${inner}${`</${tag}>`.repeat(depth)}`
+
+      const result = renderSwiftOrgHtml(
+        `<html><body><main><article><header><h1>${nested("span", "Deep title")}</h1></header>${nested("div", "<p>Deep text</p>")}<pre><code>${nested("span", "deep code")}</code></pre><table><tr><td>${nested("div", "deep cell")}</td></tr></table><p>Visible</p></article></main></body></html>`,
+        new URL(PAGE_URL),
+      )
+
+      expect(result.kind).toBe("page")
+      const markdown = result.kind === "page" ? result.markdown : ""
+      expect(markdown).toContain(CONTENT_TOO_DEEP)
+      expect(markdown).not.toContain("Deep text")
+      expect(markdown).not.toContain("deep code")
+      expect(markdown).toContain("Visible")
+    })
+
+    it("does not pad table rows to the widest row", () => {
+      const wideRow = `<tr>${"<td>w</td>".repeat(500)}</tr>`
+      const markdown = renderArticle(
+        `<table><tr><th>A</th><th>B</th></tr>${wideRow}<tr><td>a | b</td></tr></table>`,
+      )
+
+      expect(markdown).toContain("| A | B |\n| --- | --- |\n")
+      expect(markdown).toContain("\n| a \\| b |\n")
+      expect(markdown).not.toMatch(/\| a \\\| b \|\s+\|/)
+    })
+  })
+
+  describe("empty articles", () => {
+    it("reports not found for an empty main element with a title", async () => {
+      mockSwiftOrg({
+        html: "<html><head><title>Empty | Swift.org</title></head><body><main><article><header><h1>Empty</h1></header></article></main></body></html>",
+      })
+
+      const result = fetchExternalDocumentationMarkdown(PAGE_URL)
+      await expect(result).rejects.toBeInstanceOf(ExternalNotFoundError)
+      await expect(result).rejects.toThrow(`; ${PAGE_URL} has no article content).`)
+    })
+
+    it("reports not found for a page without a main or article element", async () => {
+      mockSwiftOrg({
+        html: "<html><body><p>Only body text, outside any article.</p></body></html>",
+      })
+
+      await expect(fetchExternalDocumentationMarkdown(PAGE_URL)).rejects.toThrow(
+        `; ${PAGE_URL} has no article content).`,
+      )
+    })
+
+    it("gives swift.org advice on the not-found page", async () => {
+      mockSwiftOrg({ html: "<html><body><main></main></body></html>" })
+
+      const response = await app.request(
+        "https://sosumi.ai/external/https://www.swift.org/documentation/api-design-guidelines",
+        { headers: { Accept: "text/markdown" } },
+        { ASSETS: env.ASSETS, NODE_ENV: "development" },
+      )
+      const body = await response.text()
+
+      expect(response.status).toBe(404)
+      expect(body).toContain("**Check that the page exists on swift.org**")
+      expect(body).not.toContain("Check that the site uses Swift-DocC")
+    })
+  })
+
+  describe("robots directives", () => {
+    it("denies noimageai in a robots meta tag without rendering the page", () => {
+      const result = renderSwiftOrgHtml(
+        '<html><head><meta name="robots" content="noimageai"></head><body><main><p>Text</p></main></body></html>',
+        new URL(PAGE_URL),
+      )
+
+      expect(result).toEqual({ kind: "robots-denied" })
+    })
+
+    it("denies noimageai in an X-Robots-Tag header on the HTML page", async () => {
+      mockSwiftOrg({ htmlHeaders: { "X-Robots-Tag": "noimageai" } })
+
+      await expect(fetchExternalDocumentationMarkdown(PAGE_URL)).rejects.toMatchObject({
+        name: "ExternalAccessError",
+        status: 403,
+      })
+    })
+  })
+
+  it("keeps a Markdown example with indented fences inside one code block", () => {
+    const markdown = renderArticle(
+      '<pre><code class="language-markdown">Some text\n   ```swift\n   let x = 1\n   ```\nMore text\n</code></pre><p>After</p>',
+    )
+
+    expect(markdown).toContain(
+      "````markdown\nSome text\n   ```swift\n   let x = 1\n   ```\nMore text\n````\n\nAfter",
+    )
   })
 })

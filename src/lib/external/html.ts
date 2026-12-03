@@ -8,7 +8,8 @@
 
 import { load } from "cheerio/slim"
 import type { AnyNode, Element } from "domhandler"
-import { CONTENT_TOO_DEEP, formatList, MAX_CONTENT_DEPTH } from "../markdown"
+import { CONTENT_TOO_DEEP, formatList, formatTable, MAX_CONTENT_DEPTH } from "../markdown"
+import { containsRestrictiveRobotsDirective } from "./policy"
 
 const SWIFT_ORG_HOSTS = new Set(["swift.org", "www.swift.org"])
 const SWIFT_ORG_CANONICAL_HOST = "www.swift.org"
@@ -99,43 +100,50 @@ export function buildSwiftOrgPageUrl(sourceUrl: URL): URL {
   return pageUrl
 }
 
-export interface SwiftOrgPage {
-  title: string
-  markdown: string
-  /** Whether a `<meta name="robots">` tag denies AI or indexing access. */
-  robotsDenied: boolean
-}
+/**
+ * The result of converting a swift.org page: the Markdown, or the reason
+ * that the page has no content for Sosumi to return.
+ */
+export type SwiftOrgHtmlResult =
+  | { kind: "page"; title: string; markdown: string }
+  /** A robots `<meta>` tag denies access; nothing was rendered. */
+  | { kind: "robots-denied" }
+  /** The page has no `<main>` or `<article>`, or its article has no content. */
+  | { kind: "no-article" }
 
 /**
  * Extract the main article from a swift.org HTML page and convert it to
  * Markdown, with front matter and the standard sosumi.ai footer.
+ *
+ * Checks robots `<meta>` tags before it renders anything.
  */
-export function renderSwiftOrgHtml(html: string, pageUrl: URL): SwiftOrgPage {
+export function renderSwiftOrgHtml(html: string, pageUrl: URL): SwiftOrgHtmlResult {
   const $ = load(html)
 
   const robotsDenied = $('meta[name="robots" i]')
     .toArray()
     .some((meta) => containsRestrictiveRobotsDirective($(meta).attr("content")))
+  if (robotsDenied) {
+    return { kind: "robots-denied" }
+  }
 
-  const article = $("main article").first().length
-    ? $("main article").first()
-    : $("article").first().length
-      ? $("article").first()
-      : $("main").first().length
-        ? $("main").first()
-        : $("body").first()
+  const article = ["main article", "article", "main"]
+    .map((selector) => $(selector).first())
+    .find((candidate) => candidate.length > 0)
+  if (!article) {
+    return { kind: "no-article" }
+  }
 
   article.find(REMOVED_SELECTORS).remove()
 
   const headerTitle = article.find("header h1").first()
   const firstHeading = article.find("h1").first()
-  const documentTitle = $("title")
-    .first()
-    .text()
-    .replace(/\s*\|\s*Swift\.org\s*$/i, "")
-  const title = collapseWhitespace(
-    (headerTitle.length ? headerTitle : firstHeading).text() || documentTitle,
-  )
+  const titleElement = headerTitle.length ? headerTitle : firstHeading
+  const titleText = titleElement.length ? boundedText(titleElement[0]) : ""
+  const documentTitle = $("title").length
+    ? boundedText($("title")[0]).replace(/\s*\|\s*Swift\.org\s*$/i, "")
+    : ""
+  const title = collapseWhitespace(titleText || documentTitle)
   if (headerTitle.length) {
     headerTitle.closest("header").remove()
   } else {
@@ -144,6 +152,9 @@ export function renderSwiftOrgHtml(html: string, pageUrl: URL): SwiftOrgPage {
 
   const renderer = new MarkdownRenderer(pageUrl)
   const body = renderer.renderBlocks(article.contents().toArray(), 0).trim()
+  if (!body) {
+    return { kind: "no-article" }
+  }
 
   let markdown = "---\n"
   if (title) {
@@ -160,18 +171,7 @@ export function renderSwiftOrgHtml(html: string, pageUrl: URL): SwiftOrgPage {
   markdown += `*Extracted by [sosumi.ai](https://sosumi.ai) - Making Apple docs AI-readable.*\n`
   markdown += `*This is unofficial content. All documentation belongs to the owners of ${pageUrl.host}.*\n`
 
-  return { title, markdown, robotsDenied }
-}
-
-function containsRestrictiveRobotsDirective(content: string | undefined): boolean {
-  if (!content) {
-    return false
-  }
-  const directives = content
-    .toLowerCase()
-    .split(",")
-    .map((token) => token.trim())
-  return directives.some((token) => ["none", "noindex", "noai"].includes(token))
+  return { kind: "page", title, markdown }
 }
 
 function isElement(node: AnyNode): node is Element {
@@ -190,17 +190,21 @@ function classList(element: Element): string[] {
   return (element.attribs.class ?? "").split(/\s+/).filter(Boolean)
 }
 
-function textContent(node: AnyNode): string {
+/**
+ * The text of a node, with `<br>` as a newline. Stops descending at
+ * `MAX_CONTENT_DEPTH`, like the Markdown renderer.
+ */
+function boundedText(node: AnyNode, depth = 0): string {
   if (node.type === "text") {
     return node.data
   }
-  if (isElement(node)) {
-    if (node.name === "br") {
-      return "\n"
-    }
-    return node.children.map(textContent).join("")
+  if (!isElement(node) || depth > MAX_CONTENT_DEPTH) {
+    return ""
   }
-  return ""
+  if (node.name === "br") {
+    return "\n"
+  }
+  return node.children.map((child) => boundedText(child, depth + 1)).join("")
 }
 
 function codeSpan(text: string): string {
@@ -302,59 +306,62 @@ class MarkdownRenderer {
   }
 
   private renderCodeBlock(pre: Element): string {
-    const code = textContent(pre).replace(/\r\n?/g, "\n").replace(/^\n/, "").replace(/\s+$/, "")
+    const code = boundedText(pre).replace(/\r\n?/g, "\n").replace(/^\n/, "").replace(/\s+$/, "")
     const language = codeLanguage(pre)
-    const longestRun = Math.max(0, ...(code.match(/^`{3,}/gm) ?? []).map((run) => run.length))
+    // A line that starts with up to three spaces and three or more backticks
+    // could close the fence, so the fence must be longer than any such run.
+    const longestRun = Math.max(
+      0,
+      ...(code.match(/^ {0,3}`{3,}/gm) ?? []).map((run) => run.trimStart().length),
+    )
     const fence = "`".repeat(Math.max(3, longestRun + 1))
     return `${fence}${language}\n${code}\n${fence}\n\n`
   }
 
   private renderTable(table: Element, depth: number): string {
     const rows: Element[] = []
-    const collectRows = (parent: Element) => {
+    const collectRows = (parent: Element, sectionDepth: number) => {
       for (const child of parent.children) {
         if (!isElement(child)) continue
         if (child.name === "tr") {
           rows.push(child)
-        } else if (["thead", "tbody", "tfoot"].includes(child.name)) {
-          collectRows(child)
+        } else if (
+          ["thead", "tbody", "tfoot"].includes(child.name) &&
+          sectionDepth < MAX_CONTENT_DEPTH
+        ) {
+          collectRows(child, sectionDepth + 1)
         }
       }
     }
-    collectRows(table)
+    collectRows(table, depth)
 
-    const cellRows = rows.map((row) =>
-      row.children
-        .filter((cell): cell is Element => isElement(cell) && ["td", "th"].includes(cell.name))
-        .map((cell) => ({
-          header: cell.name === "th",
-          text: this.renderBlocks(cell.children, depth)
-            .trim()
-            .replace(/\s*\n+\s*/g, " ")
-            .replace(/\|/g, "\\|"),
-        })),
-    )
-    const columnCount = Math.max(0, ...cellRows.map((cells) => cells.length))
-    if (columnCount === 0) {
+    const cellRows = rows
+      .map((row) =>
+        row.children.filter(
+          (cell): cell is Element => isElement(cell) && ["td", "th"].includes(cell.name),
+        ),
+      )
+      .filter((cells) => cells.length > 0)
+    if (cellRows.length === 0) {
       return ""
     }
 
-    const pad = (cells: string[]) => [
-      ...cells,
-      ...Array<string>(columnCount - cells.length).fill(""),
-    ]
-    const formatRow = (cells: string[]) => `| ${pad(cells).join(" | ")} |`
+    const renderCells = (cells: Element[]) =>
+      cells.map((cell) =>
+        this.renderBlocks(cell.children, depth + 1)
+          .trim()
+          .replace(/\s*\n+\s*/g, " "),
+      )
 
-    const hasHeaderRow = cellRows[0].length > 0 && cellRows[0].every((cell) => cell.header)
-    const headerCells = hasHeaderRow ? cellRows[0].map((cell) => cell.text) : []
-    const bodyRows = hasHeaderRow ? cellRows.slice(1) : cellRows
-
-    const lines = [
-      formatRow(headerCells),
-      `| ${Array<string>(columnCount).fill("---").join(" | ")} |`,
-      ...bodyRows.map((cells) => formatRow(cells.map((cell) => cell.text))),
-    ]
-    return `${lines.join("\n")}\n\n`
+    // Markdown tables need a header row. Without `<th>` cells in the first
+    // row, use an empty header as wide as the first row; renderers fill or
+    // trim the other rows to that width, so they are not padded here.
+    const hasHeaderRow = cellRows[0].every((cell) => cell.name === "th")
+    const headerRow = hasHeaderRow
+      ? renderCells(cellRows[0])
+      : Array<string>(cellRows[0].length).fill("")
+    const bodyRows = (hasHeaderRow ? cellRows.slice(1) : cellRows).map(renderCells)
+    return formatTable([headerRow, ...bodyRows], true)
   }
 
   /**
@@ -401,7 +408,7 @@ class MarkdownRenderer {
       case "code":
       case "kbd":
       case "samp": {
-        const text = collapseWhitespace(textContent(node))
+        const text = collapseWhitespace(boundedText(node))
         return text ? codeSpan(text) : ""
       }
       case "a":

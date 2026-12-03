@@ -29,8 +29,13 @@ export class ExternalAccessError extends Error {
  */
 export class ExternalNotFoundError extends Error {
   readonly status = 404
-  readonly sourceUrl: URL
-  readonly notFoundUrl: URL
+  /**
+   * The origin and path of the URL that returned 404, without the query
+   * string, so that a swift.org fallback can name it in its own error.
+   */
+  readonly notFoundLocation: string
+  /** Whether Sosumi also tried the page's swift.org HTML. */
+  readonly triedHtmlPage: boolean
 
   /**
    * @param sourceUrl The requested documentation page
@@ -38,7 +43,7 @@ export class ExternalNotFoundError extends Error {
    * @param htmlPage For swift.org, the HTML page that Sosumi also tried,
    *   after any redirects, and why it could not be used, such as "returned 404"
    *
-   * The message names each URL by origin and path only,
+   * The message and fields name each URL by origin and path only,
    * because errors are logged and a query string can hold private values.
    */
   constructor(sourceUrl: URL, notFoundUrl: URL, htmlPage?: { url: URL; result: string }) {
@@ -48,9 +53,25 @@ export class ExternalNotFoundError extends Error {
         : `No Swift-DocC documentation page exists at ${withoutQuery(sourceUrl)} (${withoutQuery(notFoundUrl)} returned 404).`,
     )
     this.name = "ExternalNotFoundError"
-    this.sourceUrl = sourceUrl
-    this.notFoundUrl = notFoundUrl
+    this.notFoundLocation = withoutQuery(notFoundUrl)
+    this.triedHtmlPage = htmlPage !== undefined
   }
+}
+
+const RESTRICTIVE_ROBOTS_DIRECTIVES = new Set(["none", "noindex", "noai", "noimageai"])
+
+/**
+ * Whether an `X-Robots-Tag` header or a robots `<meta>` tag's content denies
+ * Sosumi access to a page.
+ */
+export function containsRestrictiveRobotsDirective(value: string | null | undefined): boolean {
+  if (!value) {
+    return false
+  }
+  return value
+    .toLowerCase()
+    .split(",")
+    .some((token) => RESTRICTIVE_ROBOTS_DIRECTIVES.has(token.trim()))
 }
 
 export function validateExternalDocumentationUrl(rawUrl: string): URL {
