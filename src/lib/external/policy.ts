@@ -27,9 +27,16 @@ export class ExternalAccessError extends Error {
 export class ExternalNotFoundError extends Error {
   readonly status = 404
 
-  constructor(sourceUrl: URL, jsonUrl: URL) {
+  /**
+   * @param sourceUrl The requested documentation page
+   * @param notFoundUrl The URL that returned 404, after any redirects
+   *
+   * The message names each URL by origin and path only,
+   * because errors are logged and a query string can hold private values.
+   */
+  constructor(sourceUrl: URL, notFoundUrl: URL) {
     super(
-      `No Swift-DocC documentation page exists at ${sourceUrl.toString()} (${jsonUrl.toString()} returned 404).`,
+      `No Swift-DocC documentation page exists at ${withoutQuery(sourceUrl)} (${withoutQuery(notFoundUrl)} returned 404).`,
     )
     this.name = "ExternalNotFoundError"
   }
@@ -319,4 +326,8 @@ function hasControlOrWhitespace(value: string): boolean {
     }
   }
   return false
+}
+
+function withoutQuery(url: URL): string {
+  return `${url.origin}${url.pathname}`
 }

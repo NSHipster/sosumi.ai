@@ -522,6 +522,31 @@ describe("External documentation error responses", () => {
     expect(body).not.toContain("Opt-out controls")
   })
 
+  it("keeps the query string of a missing page out of the logged error", async () => {
+    mockExternalHost("User-agent: *\nAllow: /", () => new Response("Not Found", { status: 404 }))
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {})
+
+    try {
+      // An encoded `?` reaches the route as part of the external URL.
+      const response = await requestExternal(
+        "https://query-page.example.com/documentation/argumentparser%3Ftoken%3Dsecret",
+      )
+
+      expect(response.status).toBe(404)
+      expect(await response.text()).not.toContain("secret")
+      expect(consoleWarn).toHaveBeenCalledTimes(1)
+      const [, loggedError] = consoleWarn.mock.calls[0]
+      expect(loggedError).toBeInstanceOf(ExternalNotFoundError)
+      expect(String(loggedError)).toContain(
+        "https://query-page.example.com/documentation/argumentparser",
+      )
+      expect(String(loggedError)).not.toContain("?")
+      expect(String(loggedError)).not.toContain("secret")
+    } finally {
+      consoleWarn.mockRestore()
+    }
+  })
+
   it("answers a missing page as JSON with a not-found error", async () => {
     mockExternalHost("User-agent: *\nAllow: /", () => new Response("Not Found", { status: 404 }))
 
