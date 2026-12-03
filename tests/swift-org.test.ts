@@ -688,7 +688,34 @@ describe("swift.org pages that are not DocC", () => {
 
       const result = fetchExternalDocumentationMarkdown(PAGE_URL)
       await expect(result).rejects.toBeInstanceOf(ExternalNotFoundError)
-      await expect(result).rejects.toThrow(`; ${PAGE_URL} has no article content).`)
+      await expect(result).rejects.toThrow(
+        `The swift.org page at ${PAGE_URL} has no content to convert (https://www.swift.org/data/documentation/api-design-guidelines.json returned 404; ${PAGE_URL} has an empty article).`,
+      )
+    })
+
+    it("reports an article with only an empty code block and empty list items as empty", async () => {
+      mockSwiftOrg({
+        html: "<html><body><main><article><pre><code> \n </code></pre><ul><li> </li><li></li></ul></article></main></body></html>",
+      })
+
+      await expect(fetchExternalDocumentationMarkdown(PAGE_URL)).rejects.toThrow(
+        `; ${PAGE_URL} has an empty article).`,
+      )
+    })
+
+    it("keeps an article whose only content is an image", () => {
+      const markdown = renderArticle('<p><img src="/assets/diagram.png" alt="Diagram"></p>')
+
+      expect(markdown).toContain("![Diagram](https://www.swift.org/assets/diagram.png)")
+    })
+
+    it("removes only the title heading from the header", () => {
+      const markdown = renderArticle(
+        "<header><h1>Title</h1><p>An introduction in the header.</p></header>",
+      )
+
+      expect(markdown).toContain("\n# Title\n\nAn introduction in the header.\n")
+      expect(markdown.match(/Title/g)).toHaveLength(2)
     })
 
     it("reports not found for a page without a main or article element", async () => {
@@ -697,7 +724,7 @@ describe("swift.org pages that are not DocC", () => {
       })
 
       await expect(fetchExternalDocumentationMarkdown(PAGE_URL)).rejects.toThrow(
-        `; ${PAGE_URL} has no article content).`,
+        `has no content to convert (https://www.swift.org/data/documentation/api-design-guidelines.json returned 404; ${PAGE_URL} has no main or article element).`,
       )
     })
 
@@ -712,7 +739,7 @@ describe("swift.org pages that are not DocC", () => {
       const body = await response.text()
 
       expect(response.status).toBe(404)
-      expect(body).toContain("**Check that the page exists on swift.org**")
+      expect(body).toContain("**Check the page on swift.org**")
       expect(body).not.toContain("Check that the site uses Swift-DocC")
     })
   })

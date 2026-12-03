@@ -122,10 +122,11 @@ export async function fetchSwiftOrgPageMarkdown(
   externalPolicyEnv: ExternalPolicyEnv = {},
 ): Promise<string> {
   let pageUrl = buildSwiftOrgPageUrl(targetUrl)
-  const notFound = (result: string) =>
+  const notFound = (result: string, pageExists = false) =>
     new ExternalNotFoundError(targetUrl, new URL(docCNotFound.notFoundLocation), {
       url: pageUrl,
       result,
+      pageExists,
     })
 
   let response: Response
@@ -208,7 +209,9 @@ export async function fetchSwiftOrgPageMarkdown(
         message: `${withoutQuery(pageUrl)} nests HTML elements too deeply to convert.`,
       })
     case "no-article":
-      throw notFound("has no article content")
+      throw notFound("has no main or article element", true)
+    case "empty-article":
+      throw notFound("has an empty article", true)
     case "page":
       return result.markdown
   }

@@ -41,17 +41,27 @@ export class ExternalNotFoundError extends Error {
    * @param sourceUrl The requested documentation page
    * @param notFoundUrl The URL that returned 404, after any redirects
    * @param htmlPage For swift.org, the HTML page that Sosumi also tried,
-   *   after any redirects, and why it could not be used, such as "returned 404"
+   *   after any redirects, why it could not be used, such as "returned 404",
+   *   and whether the page exists but has no content
    *
    * The message and fields name each URL by origin and path only,
    * because errors are logged and a query string can hold private values.
    */
-  constructor(sourceUrl: URL, notFoundUrl: URL, htmlPage?: { url: URL; result: string }) {
-    super(
-      htmlPage
-        ? `No Swift-DocC documentation page or swift.org HTML page exists at ${withoutQuery(sourceUrl)} (${withoutQuery(notFoundUrl)} returned 404; ${withoutQuery(htmlPage.url)} ${htmlPage.result}).`
-        : `No Swift-DocC documentation page exists at ${withoutQuery(sourceUrl)} (${withoutQuery(notFoundUrl)} returned 404).`,
-    )
+  constructor(
+    sourceUrl: URL,
+    notFoundUrl: URL,
+    htmlPage?: { url: URL; result: string; pageExists?: boolean },
+  ) {
+    const details = htmlPage
+      ? `${withoutQuery(notFoundUrl)} returned 404; ${withoutQuery(htmlPage.url)} ${htmlPage.result}`
+      : `${withoutQuery(notFoundUrl)} returned 404`
+    let summary = `No Swift-DocC documentation page exists at ${withoutQuery(sourceUrl)}`
+    if (htmlPage?.pageExists) {
+      summary = `The swift.org page at ${withoutQuery(sourceUrl)} has no content to convert`
+    } else if (htmlPage) {
+      summary = `No Swift-DocC documentation page or swift.org HTML page exists at ${withoutQuery(sourceUrl)}`
+    }
+    super(`${summary} (${details}).`)
     this.name = "ExternalNotFoundError"
     this.notFoundLocation = withoutQuery(notFoundUrl)
     this.triedHtmlPage = htmlPage !== undefined

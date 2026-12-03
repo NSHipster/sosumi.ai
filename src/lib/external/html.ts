@@ -108,8 +108,10 @@ export type SwiftOrgHtmlResult =
   | { kind: "page"; title: string; markdown: string }
   /** A robots `<meta>` tag denies access; nothing was rendered. */
   | { kind: "robots-denied" }
-  /** The page has no `<main>` or `<article>`, or its article has no content. */
+  /** The page has no `<main>` or `<article>` element. */
   | { kind: "no-article" }
+  /** The page's article has no text or images. */
+  | { kind: "empty-article" }
   /** The page nests elements deeper than `MAX_HTML_NESTING`; nothing was parsed. */
   | { kind: "too-deep" }
 
@@ -149,16 +151,16 @@ export function renderSwiftOrgHtml(html: string, pageUrl: URL): SwiftOrgHtmlResu
     ? boundedText($("title")[0]).replace(/\s*\|\s*Swift\.org\s*$/i, "")
     : ""
   const title = collapseWhitespace(titleText || documentTitle)
-  if (headerTitle.length) {
-    headerTitle.closest("header").remove()
-  } else {
-    firstHeading.remove()
-  }
+  // Remove only the title heading; a header can also hold an introduction.
+  titleElement.remove()
 
+  if (!article.toArray().some((node) => hasContent(node))) {
+    return { kind: "empty-article" }
+  }
   const renderer = new MarkdownRenderer(pageUrl)
   const body = renderer.renderBlocks(article.contents().toArray(), 0).trim()
   if (!body) {
-    return { kind: "no-article" }
+    return { kind: "empty-article" }
   }
 
   let markdown = "---\n"
@@ -289,6 +291,23 @@ export function exceedsHtmlNesting(html: string, maxDepth: number): boolean {
   return false
 }
 
+/**
+ * Whether a node holds text or an image, within `MAX_CONTENT_DEPTH`.
+ * Checked before rendering, so Markdown delimiters don't count as content.
+ */
+function hasContent(node: AnyNode, depth = 0): boolean {
+  if (node.type === "text") {
+    return node.data.trim().length > 0
+  }
+  if (!isElement(node) || depth > MAX_CONTENT_DEPTH) {
+    return false
+  }
+  if (node.name === "img") {
+    return Boolean(node.attribs.src?.trim())
+  }
+  return node.children.some((child) => hasContent(child, depth + 1))
+}
+
 function codeSpan(text: string): string {
   const fence = "`".repeat(longestMatch(text, /`+/g) + 1)
   const padding = text.startsWith("`") || text.endsWith("`") ? " " : ""
@@ -379,7 +398,9 @@ class MarkdownRenderer {
   private renderList(list: Element, depth: number): string {
     const items = list.children
       .filter((child): child is Element => isElement(child) && child.name === "li")
+      .filter((item) => hasContent(item))
       .map((item) => this.renderBlocks(item.children, depth + 1).trim())
+      .filter(Boolean)
     if (items.length === 0) {
       return ""
     }
@@ -388,6 +409,9 @@ class MarkdownRenderer {
 
   private renderCodeBlock(pre: Element): string {
     const code = boundedText(pre).replace(/\r\n?/g, "\n").replace(/^\n/, "").replace(/\s+$/, "")
+    if (!code.trim()) {
+      return ""
+    }
     const language = codeLanguage(pre)
     // A line that starts with up to three spaces and three or more backticks
     // could close the fence, so the fence must be longer than any such run.

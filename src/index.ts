@@ -848,7 +848,7 @@ ${renderCandidates(err.candidates)}
     }
 
     const sourceAdvice = err.triedHtmlPage
-      ? "2. **Check that the page exists on swift.org** - Sosumi reads the DocC data under `/data/documentation/`, then the article in the page's HTML"
+      ? "2. **Check the page on swift.org** - Sosumi reads the DocC data under `/data/documentation/`, then the article in the page's HTML, which must exist and have content"
       : "2. **Check that the site uses Swift-DocC** - Sosumi reads the DocC data that the site publishes under `/data/documentation/`"
 
     return c.text(
