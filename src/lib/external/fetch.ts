@@ -166,15 +166,18 @@ export async function fetchSwiftOrgPageMarkdown(
     let nextUrl: URL
     try {
       nextUrl = new URL(location, pageUrl)
+      nextUrl.hash = ""
+      // The same checks as the requested URL, such as no credentials, so
+      // that no request or error carries them.
+      nextUrl = validateExternalDocumentationUrl(nextUrl.toString())
     } catch {
-      throw notFound("redirected to an invalid URL")
+      throw notFound("redirected to an unsupported URL")
     }
-    // Only follow redirects to HTTPS pages on swift.org, so that the policy
-    // checks cover every request.
-    if (nextUrl.protocol !== "https:" || !isSwiftOrgHost(nextUrl.hostname)) {
-      throw notFound(`redirected to ${withoutQuery(nextUrl)}, which is not an HTTPS swift.org page`)
+    // Only follow redirects to swift.org, so that the policy checks cover
+    // every request.
+    if (!isSwiftOrgHost(nextUrl.hostname)) {
+      throw notFound(`redirected to ${withoutQuery(nextUrl)}, which is not a swift.org page`)
     }
-    nextUrl.hash = ""
     pageUrl = nextUrl
   }
 

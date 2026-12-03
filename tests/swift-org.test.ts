@@ -448,7 +448,7 @@ describe("swift.org pages that are not DocC", () => {
 
       await expect(result).rejects.toBeInstanceOf(ExternalNotFoundError)
       await expect(result).rejects.toThrow(
-        `; ${PAGE_URL} redirected to https://example.com/elsewhere, which is not an HTTPS swift.org page).`,
+        `; ${PAGE_URL} redirected to https://example.com/elsewhere, which is not a swift.org page).`,
       )
       expect(requestedUrls(fetchMock).some((url) => url.includes("example.com"))).toBe(false)
     })
@@ -467,6 +467,27 @@ describe("swift.org pages that are not DocC", () => {
         "http://www.swift.org/documentation/api-design-guidelines/",
       )
       expect(requestedUrls(fetchMock)).not.toContain(PAGE_URL)
+    })
+
+    it("does not request a redirect target with credentials, and keeps them out of the error", async () => {
+      const fetchMock = mockSwiftOrg({
+        pages: {
+          [OLD_PAGE_URL]: redirect(
+            "https://user:hunter2@www.swift.org/documentation/api-design-guidelines/?token=secret#top",
+          ),
+        },
+      })
+
+      const result = fetchExternalDocumentationMarkdown(OLD_PAGE_URL)
+
+      await expect(result).rejects.toBeInstanceOf(ExternalNotFoundError)
+      const error = await result.catch((caught: unknown) => caught)
+      for (const value of [String(error), JSON.stringify(error), (error as Error).stack ?? ""]) {
+        expect(value).not.toMatch(/user:|hunter2|\?|token|secret/)
+      }
+      expect(String(error)).toContain(`${OLD_PAGE_URL} redirected to an unsupported URL`)
+      expect(requestedUrls(fetchMock).some((url) => url.includes("hunter2"))).toBe(false)
+      expect(requestedUrls(fetchMock)).toHaveLength(3)
     })
 
     it("does not request a redirect target that robots.txt disallows", async () => {
