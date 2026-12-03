@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/suspicious/noExplicitAny: pedantic type check */
 import { describe, expect, it } from "vitest"
+import { EmptyContentError } from "../src/lib/markdown"
 import { renderFromJSON } from "../src/lib/reference"
 import nsdataGetBytesFixture from "./fixtures/reference/nsdata-getbytes.json"
 import {
@@ -12,12 +13,23 @@ describe("Render Function", () => {
   // Set a reasonable timeout for these tests
   const TIMEOUT_MS = 5000
 
+  // A page needs content below its title, or the renderer reports it as empty.
+  const body = {
+    primaryContentSections: [
+      {
+        kind: "content",
+        content: [{ type: "paragraph", inlineContent: [{ type: "text", text: "Body." }] }],
+      },
+    ],
+  }
+
   describe("Front Matter Generation", () => {
     it("should generate proper YAML front matter with title from metadata", async () => {
       const data = {
         metadata: {
           title: "SwiftUI View | Apple Developer Documentation",
         },
+        ...body,
       }
 
       const result = await renderFromJSON(data as any, "https://test.com")
@@ -42,7 +54,7 @@ describe("Render Function", () => {
     })
 
     it("should handle missing title gracefully", async () => {
-      const data = {}
+      const data = { ...body }
 
       const result = await renderFromJSON(data as any, "https://test.com")
 
@@ -192,6 +204,19 @@ describe("Render Function", () => {
     })
   })
 
+  describe("Empty pages", () => {
+    it("rejects a page with only a title and platforms", async () => {
+      await expect(
+        renderFromJSON(
+          {
+            metadata: { title: "Empty", platforms: [{ name: "iOS", introducedAt: "17.0" }] },
+          } as any,
+          "https://developer.apple.com/documentation/swift/empty",
+        ),
+      ).rejects.toThrow(EmptyContentError)
+    })
+  })
+
   describe("Platform availability", () => {
     it("should show a platform without a version by its name only", async () => {
       const result = await renderFromJSON(
@@ -204,6 +229,7 @@ describe("Render Function", () => {
               { name: "tvOS" },
             ],
           },
+          ...body,
         } as any,
         "https://developer.apple.com/documentation/uikit/uitextinputtraits/autocorrectiontype",
       )
@@ -233,7 +259,7 @@ describe("Render Function", () => {
       ]
 
       for (const testCase of testCases) {
-        const result = await renderFromJSON({} as any, testCase.url)
+        const result = await renderFromJSON(body as any, testCase.url)
         expect(result).toContain(testCase.expected)
       }
     })
@@ -246,14 +272,14 @@ describe("Render Function", () => {
       ]
 
       for (const url of shortUrls) {
-        const result = await renderFromJSON({} as any, url)
+        const result = await renderFromJSON(body as any, url)
         expect(result).not.toContain("**Navigation:**")
       }
     })
 
     it("should capitalize framework names properly", async () => {
       const result = await renderFromJSON(
-        {} as any,
+        body as any,
         "https://developer.apple.com/documentation/swiftui/view",
       )
       expect(result).toContain("[Swiftui](/documentation/swiftui)") // First letter capitalized
@@ -315,6 +341,7 @@ describe("Render Function", () => {
             interfaceLanguage: "swift",
           },
           variants: [swiftVariant, objcVariant],
+          ...body,
         } as any,
         "https://developer.apple.com/documentation/foundation/datecomponents",
       )
@@ -1166,7 +1193,10 @@ describe("Render Function", () => {
             content: [
               {
                 type: "paragraph",
-                inlineContent: [{ type: "image", identifier: "media-no-url" }],
+                inlineContent: [
+                  { type: "text", text: "Before" },
+                  { type: "image", identifier: "media-no-url" },
+                ],
               },
             ],
           },
@@ -1756,6 +1786,7 @@ describe("Render Function", () => {
             { name: "watchOS", introducedAt: "7.0" },
           ],
         },
+        ...body,
       }
 
       const result = await renderFromJSON(data as any, "https://test.com")
@@ -1769,6 +1800,7 @@ describe("Render Function", () => {
           title: "Single Platform Test",
           platforms: [{ name: "iOS", introducedAt: "15.0" }],
         },
+        ...body,
       }
 
       const result = await renderFromJSON(data as any, "https://test.com")
@@ -1782,6 +1814,7 @@ describe("Render Function", () => {
           title: "Platform Without Flag Test",
           platforms: [{ name: "iOS", introducedAt: "13.0", beta: false }],
         },
+        ...body,
       }
 
       const result = await renderFromJSON(data as any, "https://test.com")

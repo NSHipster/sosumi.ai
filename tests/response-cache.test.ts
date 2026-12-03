@@ -108,6 +108,32 @@ describe("response cache", () => {
     expect(upstreamCalls).toBeGreaterThan(0)
   })
 
+  it.each([
+    ["an empty HIG table of contents", "https://sosumi.ai/design/human-interface-guidelines", {}],
+    [
+      "an empty HIG page",
+      "https://sosumi.ai/design/human-interface-guidelines/cache-empty",
+      { metadata: { title: "Empty" } },
+    ],
+    [
+      "an empty documentation page",
+      "https://sosumi.ai/documentation/swift/cache-empty",
+      { metadata: { title: "Empty" } },
+    ],
+  ])("answers %s with an uncached 502 error", async (_, url, upstream) => {
+    respondWith(200, JSON.stringify(upstream))
+
+    const first = await request(url)
+    expect(first.response.status).toBe(502)
+    expect(first.body).toContain("loaded but contained no")
+    const upstreamCalls = fetchMock.mock.calls.length
+    expect(upstreamCalls).toBeGreaterThan(0)
+
+    // The next request must reach Apple again, not be served the error from the cache.
+    await request(url)
+    expect(fetchMock.mock.calls.length).toBe(upstreamCalls * 2)
+  })
+
   it("does not cache a 400 response", async () => {
     const url = "https://sosumi.ai/videos/play/wwdc2021/not-a-number"
 

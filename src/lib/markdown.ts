@@ -20,6 +20,16 @@ export const CONTENT_TOO_DEEP = "[Content too deeply nested]"
 export const INLINE_CONTENT_TOO_DEEP = "[Inline content too deeply nested]"
 
 /**
+ * Thrown when upstream data renders to nothing but front matter, headings,
+ * and the footer.
+ * Routes answer it with a 502 error, so the response cache does not store
+ * an empty page.
+ */
+export class EmptyContentError extends Error {
+  readonly status = 502
+}
+
+/**
  * Format rendered content as a Markdown list item, indenting continuation
  * lines (including nested lists) under the marker.
  */

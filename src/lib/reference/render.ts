@@ -4,6 +4,7 @@
 
 import {
   CONTENT_TOO_DEEP,
+  EmptyContentError,
   formatCallout,
   formatCodeBlock,
   formatList,
@@ -67,6 +68,8 @@ export async function renderFromJSON(
       .join(", ")
     markdown += `**Available on:** ${platforms}\n\n`
   }
+
+  const bodyStart = markdown.length
 
   // Add abstract
   if (jsonData.abstract && Array.isArray(jsonData.abstract)) {
@@ -162,6 +165,12 @@ export async function renderFromJSON(
       jsonData.variants,
       jsonData.references,
       options.externalOrigin,
+    )
+  }
+
+  if (!markdown.slice(bodyStart).trim()) {
+    throw new EmptyContentError(
+      "The documentation page loaded but contained no content. This may be a temporary issue with the page.",
     )
   }
 

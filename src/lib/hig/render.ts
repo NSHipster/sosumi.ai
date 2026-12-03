@@ -4,6 +4,7 @@
 
 import {
   CONTENT_TOO_DEEP,
+  EmptyContentError,
   formatCallout,
   formatCodeBlock,
   formatList,
@@ -58,6 +59,8 @@ export async function renderHIGFromJSON(jsonData: HIGPageJSON, sourceUrl: string
     markdown += `# ${title}\n\n`
   }
 
+  const bodyStart = markdown.length
+
   // Add abstract
   if (jsonData.abstract && Array.isArray(jsonData.abstract)) {
     const abstractText = jsonData.abstract
@@ -87,6 +90,12 @@ export async function renderHIGFromJSON(jsonData: HIGPageJSON, sourceUrl: string
   // Add topic sections (unless hidden)
   if (jsonData.topicSections && jsonData.topicSectionsStyle !== "hidden") {
     markdown += renderHIGTopicSections(jsonData.topicSections, jsonData.references)
+  }
+
+  if (!markdown.slice(bodyStart).trim()) {
+    throw new EmptyContentError(
+      "The HIG page loaded but contained no content. This may be a temporary issue with the page.",
+    )
   }
 
   // Trim whitespace
@@ -119,9 +128,13 @@ export async function renderHIGTableOfContents(tocData: HIGTableOfContents): Pro
   markdown += `> Apple's comprehensive guide to designing interfaces for all Apple platforms.\n\n`
 
   // Render the table of contents
-  if (tocData.interfaceLanguages?.swift) {
-    markdown += renderHIGTocItems(tocData.interfaceLanguages.swift, 2)
+  const items = tocData.interfaceLanguages?.swift ?? []
+  if (!hasHIGTocArticle(items)) {
+    throw new EmptyContentError(
+      "The HIG table of contents loaded but contained no entries. This may be a temporary issue.",
+    )
   }
+  markdown += renderHIGTocItems(items, 2)
 
   // Add footer
   markdown += `\n\n---\n\n`
@@ -512,6 +525,16 @@ function renderHIGTopicSections(
 /**
  * Render HIG table of contents items
  */
+/**
+ * Whether a table of contents links to at least one article.
+ * Headings for modules and collections are not entries by themselves.
+ */
+function hasHIGTocArticle(items: HIGTocItem[]): boolean {
+  return items.some(
+    (item) => item.type === "article" || (item.children ? hasHIGTocArticle(item.children) : false),
+  )
+}
+
 function renderHIGTocItems(items: HIGTocItem[], headingLevel: number): string {
   let markdown = ""
 

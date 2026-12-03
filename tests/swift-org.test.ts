@@ -304,7 +304,10 @@ describe("swift.org pages that are not DocC", () => {
 
   it("renders swift.org DocC JSON without fetching HTML", async () => {
     const fetchMock = mockSwiftOrg({
-      docCJson: { metadata: { title: "Swift-DocC" }, primaryContentSections: [] },
+      docCJson: {
+        metadata: { title: "Swift-DocC" },
+        abstract: [{ type: "text", text: "Produce rich API reference documentation." }],
+      },
     })
 
     const markdown = await fetchExternalDocumentationMarkdown(

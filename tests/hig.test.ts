@@ -15,6 +15,7 @@ import {
   renderHIGFromJSON,
   renderHIGTableOfContents,
 } from "../src/lib/hig"
+import { EmptyContentError } from "../src/lib/markdown"
 import higGettingStartedData from "./fixtures/hig/getting-started.json"
 import higTocData from "./fixtures/hig/toc.json"
 
@@ -1006,22 +1007,42 @@ describe("HIG Module", () => {
   })
 
   describe("Edge Cases", () => {
-    it("should handle empty or minimal data gracefully", async () => {
-      const minimalTocData = {
-        includedArchiveIdentifiers: [],
-        interfaceLanguages: {
-          swift: [],
+    it.each([
+      ["an empty list", { swift: [] }],
+      ["no Swift entries", {}],
+      [
+        "only headings",
+        {
+          swift: [
+            {
+              path: "/design/human-interface-guidelines",
+              title: "Human Interface Guidelines",
+              type: "module",
+              children: [],
+            },
+          ],
         },
+      ],
+    ])("rejects a table of contents with %s", async (_, interfaceLanguages) => {
+      const tocData = {
+        includedArchiveIdentifiers: [],
+        interfaceLanguages,
         references: {},
         schemaVersion: { major: 0, minor: 3, patch: 0 },
-      } as HIGTableOfContents
+      } as unknown as HIGTableOfContents
 
-      const result = await renderHIGTableOfContents(minimalTocData)
+      await expect(renderHIGTableOfContents(tocData)).rejects.toThrow(EmptyContentError)
+    })
 
-      expect(result).toContain("# Human Interface Guidelines")
-      expect(result).toContain(
-        "*This is unofficial content. All Human Interface Guidelines belong to Apple Inc.*",
-      )
+    it("rejects a HIG page with no content below its title", async () => {
+      const pageData = { metadata: { title: "Empty", role: "article" } } as HIGPageJSON
+
+      await expect(
+        renderHIGFromJSON(
+          pageData,
+          "https://developer.apple.com/design/human-interface-guidelines/empty",
+        ),
+      ).rejects.toThrow(EmptyContentError)
     })
 
     it("should handle missing abstract gracefully", async () => {

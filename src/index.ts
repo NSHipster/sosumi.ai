@@ -38,6 +38,7 @@ import {
   renderHIGFromJSON,
   renderHIGTableOfContents,
 } from "./lib/hig"
+import { EmptyContentError } from "./lib/markdown"
 import { createMcpServer, MCP_SERVER_INFO } from "./lib/mcp"
 import { fetchDocumentationPage, renderFromJSON } from "./lib/reference"
 import { searchAppleDeveloperDocs } from "./lib/search"
@@ -828,6 +829,10 @@ app.onError((err, c) => {
   if (err instanceof HTTPException) {
     // Get the custom response
     return err.getResponse()
+  }
+
+  if (err instanceof EmptyContentError) {
+    return new HTTPException(err.status, { message: err.message }).getResponse()
   }
 
   if (err instanceof NotFoundError) {
