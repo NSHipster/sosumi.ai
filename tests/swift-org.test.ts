@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test"
 import { HTTPException } from "hono/http-exception"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import publicSkill from "../public/SKILL.md?raw"
 import app from "../src/index"
 import {
   buildSwiftOrgPageUrl,
@@ -181,6 +182,15 @@ describe("swift.org pages that are not DocC", () => {
         "*This is unofficial content. All documentation belongs to the owners of www.swift.org.*",
       )
     })
+  })
+
+  it("lists swift.org pages for the external tool in the published skill", () => {
+    expect(publicSkill).toContain(
+      "| `fetchExternalDocumentation` | `url: string` | Fetch external Swift-DocC page, or swift.org documentation page that is not DocC, by absolute HTTPS URL |",
+    )
+    expect(publicSkill).toContain(
+      "`https://sosumi.ai/external/https://www.swift.org/documentation/api-design-guidelines/`",
+    )
   })
 
   it("normalizes page URLs to the www host with a trailing slash", () => {

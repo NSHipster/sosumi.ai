@@ -16,6 +16,7 @@ Use Sosumi when the request involves any of the following:
 - Human Interface Guidelines questions
 - WWDC session transcript lookup
 - External Swift-DocC documentation (for example, GitHub Pages or Swift Package Index hosts)
+- swift.org documentation pages that are not DocC, such as the API Design Guidelines
 
 ## Core Workflow
 
@@ -67,6 +68,8 @@ Replace `developer.apple.com` with `sosumi.ai`:
 - Examples:
   - `https://sosumi.ai/external/https://swiftlang.github.io/swift-docc-plugin/documentation/swiftdoccplugin/`
   - `https://sosumi.ai/external/https://swiftpackageindex.com/pointfreeco/swift-composable-architecture/1.23.1/documentation/composablearchitecture`
+- The same pattern reads swift.org documentation pages that are not DocC:
+  - `https://sosumi.ai/external/https://www.swift.org/documentation/api-design-guidelines/`
 
 ## MCP Tools Quick Reference
 
@@ -77,7 +80,7 @@ Use these when Sosumi is configured as an MCP server (`https://sosumi.ai/mcp`):
 | `searchAppleDocumentation` | `query: string` | Search Apple documentation and return structured results |
 | `fetchAppleDocumentation` | `path: string` | Fetch Apple docs or HIG content by path as Markdown |
 | `fetchAppleVideoTranscript` | `path: string` | Fetch Apple video transcript by `/videos/play/...` path |
-| `fetchExternalDocumentation` | `url: string` | Fetch external Swift-DocC page by absolute HTTPS URL |
+| `fetchExternalDocumentation` | `url: string` | Fetch external Swift-DocC page, or swift.org documentation page that is not DocC, by absolute HTTPS URL |
 
 ## Best Practices
 
