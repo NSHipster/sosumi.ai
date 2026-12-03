@@ -40,6 +40,7 @@ import {
 } from "./lib/hig"
 import { createMcpServer, MCP_SERVER_INFO } from "./lib/mcp"
 import { fetchDocumentationPage, renderFromJSON } from "./lib/reference"
+import { RESPONSE_CACHE_NAME } from "./lib/response-cache"
 import { searchAppleDeveloperDocs } from "./lib/search"
 import {
   createSkillIndex,
@@ -183,10 +184,12 @@ app.use(trimTrailingSlash())
 // Hono caches only `GET` responses with status 200
 // and skips `private`, `no-store`, and `no-cache` responses,
 // so errors are never cached.
+// The cache name includes `RESPONSE_CACHE_VERSION`,
+// so a version bump replaces entries from earlier deploys.
 // The cache key includes the `Accept` header,
 // because these routes return Markdown or JSON depending on it.
 const responseCache = cache({
-  cacheName: "sosumi-cache",
+  cacheName: RESPONSE_CACHE_NAME,
   vary: ["Accept"],
 })
 
