@@ -455,13 +455,18 @@ class MarkdownRenderer {
           .replace(/\s*\n+\s*/g, " "),
       )
 
-    // Markdown tables need a header row. Without `<th>` cells in the first
-    // row, use an empty header as wide as the first row; renderers fill or
-    // trim the other rows to that width, so they are not padded here.
+    // GFM sizes a table by its header row and drops cells beyond it, so
+    // the header (empty without `<th>` cells in the first row) is as wide as
+    // the widest row. Renderers fill short body rows, so they are not padded.
+    let columnCount = 0
+    for (const cells of cellRows) {
+      columnCount = Math.max(columnCount, cells.length)
+    }
     const hasHeaderRow = cellRows[0].every((cell) => cell.name === "th")
-    const headerRow = hasHeaderRow
-      ? renderCells(cellRows[0])
-      : Array<string>(cellRows[0].length).fill("")
+    const headerRow = hasHeaderRow ? renderCells(cellRows[0]) : []
+    while (headerRow.length < columnCount) {
+      headerRow.push("")
+    }
     const bodyRows = (hasHeaderRow ? cellRows.slice(1) : cellRows).map(renderCells)
     return formatTable([headerRow, ...bodyRows], true)
   }
@@ -559,7 +564,13 @@ class MarkdownRenderer {
       if (!["http:", "https:", "mailto:"].includes(resolved.protocol)) {
         return null
       }
-      return resolved.toString().replace(/[()\s]/g, encodeURIComponent)
+      // `encodeURIComponent` leaves parentheses, which would end a Markdown
+      // link destination early.
+      return resolved
+        .toString()
+        .replace(/\(/g, "%28")
+        .replace(/\)/g, "%29")
+        .replace(/\s/g, encodeURIComponent)
     } catch {
       return null
     }

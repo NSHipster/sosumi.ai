@@ -668,15 +668,25 @@ describe("swift.org pages that are not DocC", () => {
       expect(markdown).toContain("````\n```\n```\n")
     })
 
-    it("does not pad table rows to the widest row", () => {
-      const wideRow = `<tr>${"<td>w</td>".repeat(500)}</tr>`
+    it("sizes the header to the widest row without padding body rows", () => {
+      const wideRow = `<tr>${"<td>w</td>".repeat(499)}<td>last</td></tr>`
       const markdown = renderArticle(
         `<table><tr><th>A</th><th>B</th></tr>${wideRow}<tr><td>a | b</td></tr></table>`,
       )
+      const lines = markdown.split("\n").filter((line) => line.startsWith("|"))
 
-      expect(markdown).toContain("| A | B |\n| --- | --- |\n")
-      expect(markdown).toContain("\n| a \\| b |\n")
-      expect(markdown).not.toMatch(/\| a \\\| b \|\s+\|/)
+      expect(lines[0]).toBe(`| A | B | ${Array(498).fill("").join(" | ")} |`)
+      expect(lines[1]).toBe(`| ${Array(500).fill("---").join(" | ")} |`)
+      expect(lines[2].endsWith("| w | last |")).toBe(true)
+      expect(lines[3]).toBe("| a \\| b |")
+    })
+
+    it("sizes an empty header to the widest row of a table without <th> cells", () => {
+      const markdown = renderArticle(
+        "<table><tr><td>1</td></tr><tr><td>1</td><td>2</td><td>3</td></tr></table>",
+      )
+
+      expect(markdown).toContain("|  |  |  |\n| --- | --- | --- |\n| 1 |\n| 1 | 2 | 3 |\n")
     })
   })
 
@@ -762,6 +772,15 @@ describe("swift.org pages that are not DocC", () => {
         status: 403,
       })
     })
+  })
+
+  it("encodes parentheses in link and image URLs", () => {
+    const markdown = renderArticle(
+      '<p><a href="/documentation/release-notes)">Notes</a> <img src="/assets/figure (1).png" alt="Figure"></p>',
+    )
+
+    expect(markdown).toContain("[Notes](https://www.swift.org/documentation/release-notes%29)")
+    expect(markdown).toContain("![Figure](https://www.swift.org/assets/figure%20%281%29.png)")
   })
 
   it("keeps a Markdown example with indented fences inside one code block", () => {
