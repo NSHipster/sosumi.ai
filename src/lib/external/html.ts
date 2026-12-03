@@ -6,7 +6,7 @@
  * Cloudflare Workers and the Node.js CLI.
  */
 
-import { load } from "cheerio/slim"
+import { type CheerioAPI, load } from "cheerio/slim"
 import type { AnyNode, Element } from "domhandler"
 import { CONTENT_TOO_DEEP, formatList, formatTable, MAX_CONTENT_DEPTH } from "../markdown"
 import { containsRestrictiveRobotsDirective } from "./policy"
@@ -141,6 +141,8 @@ export function renderSwiftOrgHtml(html: string, pageUrl: URL): SwiftOrgHtmlResu
     return { kind: "no-article" }
   }
 
+  // Check before removing the article's scripts.
+  const codeTextIsMarkup = rendersCodeTextAsMarkup($)
   article.find(REMOVED_SELECTORS).remove()
 
   const headerTitle = article.find("header h1").first()
@@ -157,7 +159,7 @@ export function renderSwiftOrgHtml(html: string, pageUrl: URL): SwiftOrgHtmlResu
   if (!article.toArray().some((node) => hasContent(node))) {
     return { kind: "empty-article" }
   }
-  const renderer = new MarkdownRenderer(pageUrl)
+  const renderer = new MarkdownRenderer(pageUrl, codeTextIsMarkup)
   const body = renderer.renderBlocks(article.contents().toArray(), 0).trim()
   if (!body) {
     return { kind: "empty-article" }
@@ -308,6 +310,69 @@ function hasContent(node: AnyNode, depth = 0): boolean {
   return node.children.some((child) => hasContent(child, depth + 1))
 }
 
+/**
+ * Whether an inline script on the page replaces the HTML of each `pre code`
+ * element with its own text, so that the browser parses the code text as
+ * HTML. The API Design Guidelines use such a script to show annotations and
+ * emphasis that the page escapes inside its code blocks.
+ */
+function rendersCodeTextAsMarkup($: CheerioAPI): boolean {
+  return $("script:not([src])")
+    .toArray()
+    .some((script) => {
+      const source = $(script).text()
+      return (
+        /querySelectorAll\(\s*["']pre code["']\s*\)/.test(source) &&
+        /\.innerHTML\s*=\s*\w+\.textContent/.test(source)
+      )
+    })
+}
+
+/** An annotation span in code text, such as `<span class="graphic">←</span>`. */
+const CODE_ANNOTATION_PATTERN =
+  /<span class="(?:graphic|commentary)">([^<]*(?:<a\s[^<>]*>[^<]*<\/a>[^<]*)*)<\/span>/g
+const CODE_ANNOTATION_LINK_PATTERN = /<a\s[^<>]*>([^<]*)<\/a>/g
+/** The page script's `**strong**` marker. */
+const CODE_STRONG_PATTERN = /\*\*([^*]+)\*\*/g
+/**
+ * The page script's `*emphasis*` marker, which must not start or end with a
+ * space or cross a line, so that multiplication such as `a * b * c` stays.
+ */
+const CODE_EMPHASIS_PATTERN = /\*([^*\s](?:[^*\n]*[^*\s])?)\*/g
+const CODE_ENTITY_PATTERN = /&(?:(lt|gt|amp|quot|apos)|#(\d+)|#x([0-9a-f]+));/gi
+const NAMED_ENTITIES: Record<string, string> = {
+  lt: "<",
+  gt: ">",
+  amp: "&",
+  quot: '"',
+  apos: "'",
+}
+
+/**
+ * Show code text as the page script's reading of it, without its markup.
+ * Annotations become their text, a link in an annotation becomes its label,
+ * emphasis markers go away, and escaped characters are decoded.
+ *
+ * The script parses all code text as HTML, which also hides generic
+ * parameters such as `<Element>` as unknown tags. This function changes only
+ * the markup that the page means, and keeps other angle brackets as text.
+ */
+function unmarkCodeText(text: string): string {
+  return text
+    .replace(CODE_ANNOTATION_PATTERN, (_, content: string) =>
+      content.replace(CODE_ANNOTATION_LINK_PATTERN, "$1"),
+    )
+    .replace(CODE_STRONG_PATTERN, "$1")
+    .replace(CODE_EMPHASIS_PATTERN, "$1")
+    .replace(CODE_ENTITY_PATTERN, (entity, name?: string, decimal?: string, hex?: string) => {
+      if (name) {
+        return NAMED_ENTITIES[name.toLowerCase()]
+      }
+      const codePoint = decimal ? Number(decimal) : Number.parseInt(hex ?? "", 16)
+      return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : entity
+    })
+}
+
 function codeSpan(text: string): string {
   const fence = "`".repeat(longestMatch(text, /`+/g) + 1)
   const padding = text.startsWith("`") || text.endsWith("`") ? " " : ""
@@ -315,7 +380,19 @@ function codeSpan(text: string): string {
 }
 
 class MarkdownRenderer {
-  constructor(private readonly pageUrl: URL) {}
+  /**
+   * How many `<strong>` or `<em>` elements (or `<dt>`, which renders as
+   * strong) enclose the node being rendered. Nested elements of the same
+   * kind add no markers, so `<dt><strong>` gives `**term**`.
+   */
+  private strongDepth = 0
+  private emphasisDepth = 0
+
+  constructor(
+    private readonly pageUrl: URL,
+    /** Whether a page script renders the text of `pre code` elements as HTML. */
+    private readonly codeTextIsMarkup = false,
+  ) {}
 
   /**
    * Render a sequence of sibling nodes as Markdown blocks. Runs of inline
@@ -371,7 +448,7 @@ class MarkdownRenderer {
         return text ? `${text}\n\n` : ""
       }
       case "dt": {
-        const text = this.renderInline(element.children, depth).trim()
+        const text = this.withStrong(() => this.renderInline(element.children, depth)).trim()
         return text ? `**${text}**\n\n` : ""
       }
       case "hr":
@@ -395,6 +472,15 @@ class MarkdownRenderer {
     }
   }
 
+  private withStrong(render: () => string): string {
+    this.strongDepth++
+    try {
+      return render()
+    } finally {
+      this.strongDepth--
+    }
+  }
+
   private renderList(list: Element, depth: number): string {
     const items = list.children
       .filter((child): child is Element => isElement(child) && child.name === "li")
@@ -408,7 +494,12 @@ class MarkdownRenderer {
   }
 
   private renderCodeBlock(pre: Element): string {
-    const code = boundedText(pre).replace(/\r\n?/g, "\n").replace(/^\n/, "").replace(/\s+$/, "")
+    let code = boundedText(pre).replace(/\r\n?/g, "\n")
+    const hasCodeElement = pre.children.some((child) => isElement(child) && child.name === "code")
+    if (this.codeTextIsMarkup && hasCodeElement) {
+      code = unmarkCodeText(code)
+    }
+    code = code.replace(/^\n/, "").replace(/\s+$/, "")
     if (!code.trim()) {
       return ""
     }
@@ -508,10 +599,21 @@ class MarkdownRenderer {
         return LINE_BREAK
       case "strong":
       case "b":
-        return wrapInline(inner(), "**")
+        if (this.strongDepth > 0) {
+          return inner()
+        }
+        return wrapInline(this.withStrong(inner), "**")
       case "em":
       case "i":
-        return wrapInline(inner(), "*")
+        if (this.emphasisDepth > 0) {
+          return inner()
+        }
+        this.emphasisDepth++
+        try {
+          return wrapInline(inner(), "*")
+        } finally {
+          this.emphasisDepth--
+        }
       case "code":
       case "kbd":
       case "samp": {
