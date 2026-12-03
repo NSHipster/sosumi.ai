@@ -104,12 +104,12 @@ export const TOOL_DEFINITIONS = {
     name: "fetchExternalDocumentation",
     title: "Fetch External Documentation",
     description:
-      "Fetch a page from a public Swift-DocC documentation site (https://www.swift.org/documentation/docc/) by absolute HTTPS URL and return it as Markdown",
+      "Fetch a page from a public Swift-DocC documentation site (https://www.swift.org/documentation/docc/) by absolute HTTPS URL and return it as Markdown. Also reads swift.org documentation pages that are not DocC, such as https://www.swift.org/documentation/api-design-guidelines/",
     inputSchema: {
       url: z
         .string()
         .describe(
-          "External Swift-DocC URL (e.g., 'https://swiftlang.github.io/swift-docc-plugin/documentation/swiftdoccplugin')",
+          "External Swift-DocC or swift.org documentation URL (e.g., 'https://swiftlang.github.io/swift-docc-plugin/documentation/swiftdoccplugin', 'https://www.swift.org/documentation/api-design-guidelines/')",
         ),
     },
     annotations: readOnlyAnnotations("Fetch External Documentation"),
