@@ -5,6 +5,7 @@ import { webBotAuthHeaders } from "../webbotauth"
 import { buildSwiftOrgPageUrl, isSwiftOrgHost, renderSwiftOrgHtml } from "./html"
 import {
   assertExternalDocumentationAccess,
+  assertHostPolicy,
   containsRestrictiveRobotsDirective,
   ExternalAccessError,
   ExternalNotFoundError,
@@ -136,8 +137,10 @@ export async function fetchExternalDocCJSON(
 ): Promise<AppleDocJSON> {
   const validatedUrl = validateExternalDocumentationUrl(sourceUrl.toString())
   const jsonUrl = buildExternalDocCJsonUrl(validatedUrl)
-  // Checks the host policy and robots.txt for the JSON URL and for each
-  // redirect target before requesting it.
+  // robots.txt rules name page paths, such as `/documentation/`, so check the
+  // requested page as well as the JSON URL and each redirect target, which
+  // the loop checks before requesting each one.
+  await assertExternalDocumentationAccess(validatedUrl, externalPolicyEnv)
   const { response, url: responseUrl } = await fetchWithCheckedRedirects(jsonUrl, {
     accept: "application/json",
     externalPolicyEnv,
@@ -302,15 +305,16 @@ function withoutQuery(url: URL): string {
 /**
  * Fetch and classify an origin's robots.txt.
  *
- * Follows redirects one at a time, only to the same host over HTTPS.
- * A redirect that Sosumi does not follow, such as one to another host, counts
- * as a missing robots.txt, like a 404. RFC 9309 treats a robots.txt that
- * can't be reached through redirects as unavailable, and a redirect to
- * another host is not a statement about this host's rules.
+ * Follows up to `MAX_EXTERNAL_REDIRECTS` redirects one at a time, to any host
+ * over HTTPS that the host policy allows, as RFC 9309 section 2.3.1.2
+ * describes. The caller applies the rules to the original origin.
+ * A redirect that Sosumi refuses to follow, such as one to HTTP, to a blocked
+ * or private host, or past the hop limit, denies access.
  */
 export async function fetchRobotsPolicy(
   origin: string,
   userAgent: string,
+  externalPolicyEnv: ExternalPolicyEnv = {},
 ): Promise<RobotsPolicyResult> {
   let robotsUrl = new URL("/robots.txt", origin)
   let response: Response
@@ -328,9 +332,16 @@ export async function fetchRobotsPolicy(
     }
     await response.body?.cancel()
 
-    const nextUrl = sameHostRedirectTarget(response.headers.get("location"), robotsUrl)
-    if (!nextUrl || redirects >= MAX_EXTERNAL_REDIRECTS) {
-      return { kind: "not-found" }
+    if (redirects >= MAX_EXTERNAL_REDIRECTS) {
+      return { kind: "deny-all" }
+    }
+    const nextUrl = robotsRedirectTarget(
+      response.headers.get("location"),
+      robotsUrl,
+      externalPolicyEnv,
+    )
+    if (!nextUrl) {
+      return { kind: "deny-all" }
     }
     robotsUrl = nextUrl
   }
@@ -356,19 +367,22 @@ export async function fetchRobotsPolicy(
 
 /**
  * The target of a robots.txt redirect, or `null` unless it is an HTTPS URL
- * without credentials on the same host and port.
+ * without credentials on a host that the host policy allows.
  */
-function sameHostRedirectTarget(location: string | null, from: URL): URL | null {
+function robotsRedirectTarget(
+  location: string | null,
+  from: URL,
+  externalPolicyEnv: ExternalPolicyEnv,
+): URL | null {
   if (!location) {
     return null
   }
   try {
     const url = new URL(location, from)
     url.hash = ""
-    if (url.protocol !== "https:" || url.username || url.password || url.host !== from.host) {
-      return null
-    }
-    return url
+    const validatedUrl = validateExternalDocumentationUrl(url.toString())
+    assertHostPolicy(validatedUrl, externalPolicyEnv)
+    return validatedUrl
   } catch {
     return null
   }

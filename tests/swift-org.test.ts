@@ -321,6 +321,41 @@ describe("swift.org pages that are not DocC", () => {
     ])
   })
 
+  describe("robots.txt on swift.org, which redirects to www.swift.org", () => {
+    const wwwRobots = (robots: string) => ({
+      "https://swift.org/robots.txt": redirect("https://www.swift.org/robots.txt", 302),
+      "https://www.swift.org/robots.txt": () => new Response(robots, { status: 200 }),
+    })
+
+    it("follows the redirect and renders the page", async () => {
+      const fetchMock = mockSwiftOrg({ pages: wwwRobots(ALLOW_ALL_ROBOTS) })
+
+      const markdown = await fetchExternalDocumentationMarkdown(
+        "https://swift.org/documentation/api-design-guidelines",
+      )
+
+      expect(markdown).toContain(`source: ${PAGE_URL}\n`)
+      expect(requestedUrls(fetchMock).slice(0, 2)).toEqual([
+        "https://swift.org/robots.txt",
+        "https://www.swift.org/robots.txt",
+      ])
+    })
+
+    it("applies the www.swift.org rules to swift.org", async () => {
+      const fetchMock = mockSwiftOrg({
+        pages: wwwRobots("User-agent: *\nDisallow: /documentation/\n"),
+      })
+
+      await expect(
+        fetchExternalDocumentationMarkdown("https://swift.org/documentation/api-design-guidelines"),
+      ).rejects.toMatchObject({ name: "ExternalAccessError", status: 403 })
+      expect(requestedUrls(fetchMock)).toEqual([
+        "https://swift.org/robots.txt",
+        "https://www.swift.org/robots.txt",
+      ])
+    })
+  })
+
   it("applies robots.txt to the HTML page", async () => {
     mockSwiftOrg({
       robots: "User-agent: sosumi-ai\nDisallow: /documentation/api-design-guidelines/\n",

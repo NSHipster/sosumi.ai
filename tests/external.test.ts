@@ -654,37 +654,51 @@ Sitemap: https://docs.daily.co/sitemap.xml
       }
     })
 
-    it.each([
-      ["another host", "off-host.example", "https://elsewhere.example.net/robots.txt"],
-      ["HTTP", "off-http.example", "http://docs.off-http.example/robots.txt"],
-    ])("treats a redirect to %s as a missing robots.txt", async (_name, root, target) => {
+    it("applies robots.txt from another host to the original host before any JSON request", async () => {
       const fetchMock = mockSite({
-        [`https://docs.${root}/robots.txt`]: redirect(target),
-        [`https://${root}/robots.txt`]: () =>
-          new Response("User-agent: *\nDisallow: /documentation/\n", { status: 200 }),
+        "https://apex-redirect.example/robots.txt": redirect(
+          "https://www.apex-redirect.example/robots.txt",
+        ),
+        "https://www.apex-redirect.example/robots.txt": () =>
+          new Response("User-agent: *\nDisallow: /\n", { status: 200 }),
       })
 
-      // As for a 404, Sosumi falls back to the root domain's robots.txt.
       await expect(
-        assertExternalDocumentationAccess(
-          new URL(`https://docs.${root}/documentation/example`),
-          {},
-        ),
+        fetchExternalDocCJSON(new URL("https://apex-redirect.example/documentation/example")),
       ).rejects.toMatchObject({ name: "ExternalAccessError", status: 403 })
       expect(requestedUrls(fetchMock)).toEqual([
-        `https://docs.${root}/robots.txt`,
-        `https://${root}/robots.txt`,
+        "https://apex-redirect.example/robots.txt",
+        "https://www.apex-redirect.example/robots.txt",
       ])
     })
 
-    it("treats a robots.txt redirect loop as a missing robots.txt", async () => {
+    it.each([
+      ["HTTP", "http://www.refused-http.example/robots.txt", {}],
+      [
+        "a blocked host",
+        "https://robots.blocked.example/robots.txt",
+        { EXTERNAL_DOC_HOST_BLOCKLIST: "blocked.example" },
+      ],
+      ["a private host", "https://10.0.0.1/robots.txt", {}],
+      ["a URL with credentials", "https://user:pw@www.refused-creds.example/robots.txt", {}],
+    ])("denies access when robots.txt redirects to %s", async (name, target, policyEnv) => {
+      const host = `refused-${name.toLowerCase().replace(/\W+/g, "-")}.example`
+      const fetchMock = mockSite({ [`https://${host}/robots.txt`]: redirect(target) })
+
+      await expect(
+        fetchExternalDocCJSON(new URL(`https://${host}/documentation/example`), policyEnv),
+      ).rejects.toMatchObject({ name: "ExternalAccessError", status: 403 })
+      expect(requestedUrls(fetchMock)).toEqual([`https://${host}/robots.txt`])
+    })
+
+    it("denies access when robots.txt redirects too many times", async () => {
       const fetchMock = mockSite({
         "https://robots-loop.com/robots.txt": redirect("/robots.txt"),
       })
 
       await expect(
         assertExternalDocumentationAccess(new URL("https://robots-loop.com/documentation/x"), {}),
-      ).resolves.toBeUndefined()
+      ).rejects.toMatchObject({ name: "ExternalAccessError", status: 403 })
       expect(requestedUrls(fetchMock)).toHaveLength(MAX_EXTERNAL_REDIRECTS + 1)
     })
   })
@@ -772,6 +786,19 @@ describe("External documentation error responses", () => {
       env,
     )
   }
+
+  it("answers 403 without a JSON request when robots.txt disallows the page but not its JSON", async () => {
+    mockExternalHost(
+      "User-agent: *\nDisallow: /documentation/\n",
+      () => new Response(JSON.stringify({ metadata: { title: "Served" } }), { status: 200 }),
+    )
+
+    const response = await requestExternal("https://page-robots.example.com/documentation/example")
+
+    expect(response.status).toBe(403)
+    const urls = vi.mocked(global.fetch).mock.calls.map(([input]) => String(input))
+    expect(urls).toEqual(["https://page-robots.example.com/robots.txt"])
+  })
 
   it("answers a missing page with 404 and a not-found page without the opt-out list", async () => {
     mockExternalHost("User-agent: *\nAllow: /", () => new Response("Not Found", { status: 404 }))

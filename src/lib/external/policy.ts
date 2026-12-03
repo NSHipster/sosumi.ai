@@ -138,13 +138,17 @@ export async function assertExternalDocumentationAccess(
   env: ExternalPolicyEnv,
 ): Promise<void> {
   assertHostPolicy(targetUrl, env)
-  const robotsAllowed = await isAllowedByRobotsTxt(targetUrl)
+  const robotsAllowed = await isAllowedByRobotsTxt(targetUrl, env)
   if (!robotsAllowed) {
     throw new ExternalAccessError("External host denied access for this path via robots.txt.", 403)
   }
 }
 
-function assertHostPolicy(targetUrl: URL, env: ExternalPolicyEnv): void {
+/**
+ * Throw an access error unless the host policy allows the URL's host:
+ * the configured blocklist and allowlist, and no local or private hosts.
+ */
+export function assertHostPolicy(targetUrl: URL, env: ExternalPolicyEnv): void {
   const hostname = targetUrl.hostname.toLowerCase()
   const allowlist = parseHostList(env.EXTERNAL_DOC_HOST_ALLOWLIST)
   const blocklist = parseHostList(env.EXTERNAL_DOC_HOST_BLOCKLIST)
@@ -168,8 +172,8 @@ function assertHostPolicy(targetUrl: URL, env: ExternalPolicyEnv): void {
   }
 }
 
-async function isAllowedByRobotsTxt(targetUrl: URL): Promise<boolean> {
-  const policy = await getRobotsPolicy(targetUrl.origin)
+async function isAllowedByRobotsTxt(targetUrl: URL, env: ExternalPolicyEnv): Promise<boolean> {
+  const policy = await getRobotsPolicy(targetUrl.origin, env)
   if (policy.kind === "allow-all") {
     return true
   }
@@ -215,7 +219,10 @@ function getRootOrigin(origin: string): string | null {
   }
 }
 
-async function getRobotsPolicy(origin: string): Promise<RobotsPolicyResult> {
+async function getRobotsPolicy(
+  origin: string,
+  env: ExternalPolicyEnv,
+): Promise<RobotsPolicyResult> {
   const now = Date.now()
   pruneExpiredRobotsPolicyEntries(now)
 
@@ -230,11 +237,11 @@ async function getRobotsPolicy(origin: string): Promise<RobotsPolicyResult> {
   }
 
   const request = (async (): Promise<RobotsPolicyResult> => {
-    let policy = await fetchRobotsPolicy(origin, EXTERNAL_DOC_USER_AGENT)
+    let policy = await fetchRobotsPolicy(origin, EXTERNAL_DOC_USER_AGENT, env)
     if (policy.kind === "not-found") {
       const rootOrigin = getRootOrigin(origin)
       if (rootOrigin && rootOrigin !== origin) {
-        const rootPolicy = await fetchRobotsPolicy(rootOrigin, EXTERNAL_DOC_USER_AGENT)
+        const rootPolicy = await fetchRobotsPolicy(rootOrigin, EXTERNAL_DOC_USER_AGENT, env)
         if (rootPolicy.kind !== "not-found") {
           policy = rootPolicy
         } else {
