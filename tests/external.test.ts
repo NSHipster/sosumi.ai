@@ -562,4 +562,15 @@ describe("External documentation error responses", () => {
     expect(response.status).toBe(403)
     expect(await response.json()).toMatchObject({ error: "External documentation access denied" })
   })
+
+  it("answers an invalid URL with 400 and no access-denial page", async () => {
+    const response = await requestExternal(
+      "http://insecure.example.com/documentation/argumentparser",
+    )
+    const body = await response.text()
+
+    expect(response.status).toBe(400)
+    expect(body).toContain("# Invalid External Documentation URL")
+    expect(body).not.toContain("Opt-out controls")
+  })
 })

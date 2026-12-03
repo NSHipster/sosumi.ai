@@ -869,6 +869,24 @@ ${err.message}
     )
   }
 
+  if (err instanceof ExternalAccessError && err.status === 400) {
+    const accept = c.req.header("Accept")
+    if (accept?.includes("application/json")) {
+      return c.json({ error: "Invalid external documentation URL", message: err.message }, 400)
+    }
+
+    return c.text(
+      `# Invalid External Documentation URL
+
+${err.message}
+
+---
+*[sosumi.ai](https://sosumi.ai) - Making docs AI-readable*`,
+      400,
+      { "Content-Type": "text/markdown; charset=utf-8" },
+    )
+  }
+
   if (err instanceof ExternalAccessError) {
     const accept = c.req.header("Accept")
     if (accept?.includes("application/json")) {
@@ -877,7 +895,7 @@ ${err.message}
           error: "External documentation access denied",
           message: err.message,
         },
-        { status: err.status as 400 | 403 },
+        { status: err.status as 403 },
       )
     }
 
@@ -894,7 +912,7 @@ ${err.message}
 
 ---
 *[sosumi.ai](https://sosumi.ai) - Making docs AI-readable*`,
-      err.status as 400 | 403,
+      err.status as 403,
       { "Content-Type": "text/markdown; charset=utf-8" },
     )
   }
