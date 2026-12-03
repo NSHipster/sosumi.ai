@@ -41,10 +41,16 @@ describe("MCP external documentation helper", () => {
       .fn()
       .mockResolvedValueOnce(new Response("User-agent: *\nAllow: /", { status: 200 }))
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ metadata: { title: "Example" } }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
+        new Response(
+          JSON.stringify({
+            metadata: { title: "Example" },
+            abstract: [{ type: "text", text: "An example page." }],
+          }),
+          {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          },
+        ),
       )
 
     const markdown = await fetchExternalDocumentationMarkdown(

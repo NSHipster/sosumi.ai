@@ -476,6 +476,7 @@ Sitemap: https://docs.daily.co/sitemap.xml
     const result = await renderFromJSON(
       {
         metadata: { title: "ArgumentParser" },
+        abstract: [{ type: "text", text: "Configuration for a command." }],
       },
       "https://apple.github.io/swift-argument-parser/documentation/argumentparser/commandconfiguration",
       { externalOrigin: "https://apple.github.io/swift-argument-parser" },
@@ -488,7 +489,10 @@ Sitemap: https://docs.daily.co/sitemap.xml
 
   it("credits an external page to its own site, not to Apple", async () => {
     const result = await renderFromJSON(
-      { metadata: { title: "SwiftDocCPlugin" } },
+      {
+        metadata: { title: "SwiftDocCPlugin" },
+        abstract: [{ type: "text", text: "Produce Swift-DocC documentation." }],
+      },
       "https://swiftlang.github.io/swift-docc-plugin/documentation/swiftdoccplugin",
       { externalOrigin: "https://swiftlang.github.io/swift-docc-plugin" },
     )
