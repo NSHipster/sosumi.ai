@@ -142,8 +142,8 @@ you can run this command to proxy over stdio:
   - Parameters: `path` (string) - video path (e.g., '/videos/play/wwdc2021/10133', '/videos/play/meet-with-apple/208')
   - Returns content as Markdown
 
-- `fetchExternalDocumentation` - Fetches external Swift-DocC documentation by absolute HTTPS URL
-  - Parameters: `url` (string) - External URL (e.g., '<https://swiftlang.github.io/swift-docc-plugin/documentation/swiftdoccplugin>')
+- `fetchExternalDocumentation` - Fetches external Swift-DocC documentation, or a swift.org documentation page that is not DocC, by absolute HTTPS URL
+  - Parameters: `url` (string) - External URL (e.g., '<https://swiftlang.github.io/swift-docc-plugin/documentation/swiftdoccplugin>' or '<https://www.swift.org/documentation/api-design-guidelines/>')
   - Returns content as Markdown
 
 ### Troubleshooting

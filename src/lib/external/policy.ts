@@ -23,23 +23,65 @@ export class ExternalAccessError extends Error {
 
 /**
  * An external page with no Swift-DocC data, which is not an access denial.
+ *
+ * For swift.org, Sosumi also tries the page's HTML; `htmlPage` records the
+ * HTML URL and why it could not be used, such as "returned 404".
  */
 export class ExternalNotFoundError extends Error {
   readonly status = 404
+  /**
+   * The origin and path of the URL that returned 404, without the query
+   * string, so that a swift.org fallback can name it in its own error.
+   */
+  readonly notFoundLocation: string
+  /** Whether Sosumi also tried the page's swift.org HTML. */
+  readonly triedHtmlPage: boolean
 
   /**
    * @param sourceUrl The requested documentation page
    * @param notFoundUrl The URL that returned 404, after any redirects
+   * @param htmlPage For swift.org, the HTML page that Sosumi also tried,
+   *   after any redirects, why it could not be used, such as "returned 404",
+   *   and whether the page exists but has no content
    *
-   * The message names each URL by origin and path only,
+   * The message and fields name each URL by origin and path only,
    * because errors are logged and a query string can hold private values.
    */
-  constructor(sourceUrl: URL, notFoundUrl: URL) {
-    super(
-      `No Swift-DocC documentation page exists at ${withoutQuery(sourceUrl)} (${withoutQuery(notFoundUrl)} returned 404).`,
-    )
+  constructor(
+    sourceUrl: URL,
+    notFoundUrl: URL,
+    htmlPage?: { url: URL; result: string; pageExists?: boolean },
+  ) {
+    const details = htmlPage
+      ? `${withoutQuery(notFoundUrl)} returned 404; ${withoutQuery(htmlPage.url)} ${htmlPage.result}`
+      : `${withoutQuery(notFoundUrl)} returned 404`
+    let summary = `No Swift-DocC documentation page exists at ${withoutQuery(sourceUrl)}`
+    if (htmlPage?.pageExists) {
+      summary = `The swift.org page at ${withoutQuery(sourceUrl)} has no content to convert`
+    } else if (htmlPage) {
+      summary = `No Swift-DocC documentation page or swift.org HTML page exists at ${withoutQuery(sourceUrl)}`
+    }
+    super(`${summary} (${details}).`)
     this.name = "ExternalNotFoundError"
+    this.notFoundLocation = withoutQuery(notFoundUrl)
+    this.triedHtmlPage = htmlPage !== undefined
   }
+}
+
+const RESTRICTIVE_ROBOTS_DIRECTIVES = new Set(["none", "noindex", "noai", "noimageai"])
+
+/**
+ * Whether an `X-Robots-Tag` header or a robots `<meta>` tag's content denies
+ * Sosumi access to a page.
+ */
+export function containsRestrictiveRobotsDirective(value: string | null | undefined): boolean {
+  if (!value) {
+    return false
+  }
+  return value
+    .toLowerCase()
+    .split(",")
+    .some((token) => RESTRICTIVE_ROBOTS_DIRECTIVES.has(token.trim()))
 }
 
 export function validateExternalDocumentationUrl(rawUrl: string): URL {

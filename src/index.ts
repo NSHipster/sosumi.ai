@@ -28,8 +28,7 @@ import {
   decodeExternalTargetPath,
   ExternalAccessError,
   ExternalNotFoundError,
-  extractExternalDocumentationBasePath,
-  fetchExternalDocCJSON,
+  fetchExternalDocumentationMarkdown,
   validateExternalDocumentationUrl,
 } from "./lib/external"
 import { NotFoundError } from "./lib/fetch"
@@ -597,11 +596,7 @@ app.get("/external/*", async (c) => {
   const rawTarget = decodeExternalTargetPath(path)
   const targetUrl = validateExternalDocumentationUrl(rawTarget)
 
-  const jsonData = await fetchExternalDocCJSON(targetUrl, c.env)
-  const externalBasePath = extractExternalDocumentationBasePath(targetUrl)
-  const markdown = await renderFromJSON(jsonData, targetUrl.toString(), {
-    externalOrigin: `${targetUrl.origin}${externalBasePath}`,
-  })
+  const markdown = await fetchExternalDocumentationMarkdown(targetUrl.toString(), c.env)
 
   if (!markdown || markdown.trim().length < 100) {
     throw new HTTPException(502, {
@@ -852,6 +847,10 @@ ${renderCandidates(err.candidates)}
       return c.json({ error: "External documentation not found", message: err.message }, 404)
     }
 
+    const sourceAdvice = err.triedHtmlPage
+      ? "2. **Check the page on swift.org** - Sosumi reads the DocC data under `/data/documentation/`, then the article in the page's HTML, which must exist and have content"
+      : "2. **Check that the site uses Swift-DocC** - Sosumi reads the DocC data that the site publishes under `/data/documentation/`"
+
     return c.text(
       `# External Documentation Not Found
 
@@ -860,7 +859,7 @@ ${err.message}
 ## What you can try:
 
 1. **Check the URL** - Make sure the path is correct
-2. **Check that the site uses Swift-DocC** - Sosumi reads the DocC data that the site publishes under \`/data/documentation/\`
+${sourceAdvice}
 
 ---
 *[sosumi.ai](https://sosumi.ai) - Making docs AI-readable*`,

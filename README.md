@@ -63,6 +63,11 @@ https://sosumi.ai/external/https://swiftlang.github.io/swift-docc-plugin/documen
 > [!NOTE]
 > Sosumi resolves the URL to the site's underlying DocC JSON endpoint
 > and renders Markdown, preserving any base path from the original URL.
+> swift.org also has documentation pages that are not DocC,
+> such as the [API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/).
+> When a swift.org page has no DocC JSON,
+> Sosumi converts the page's main HTML content to Markdown instead,
+> with every collapsed detail shown.
 > External hosts can opt out via `robots.txt`
 > by disallowing user-agent `sosumi-ai`
 > (full UA: `sosumi-ai/1.0 (+https://sosumi.ai/#bot)`).
@@ -127,8 +132,8 @@ A test fails when the two files differ.
   - Parameters: `path` (string) - video path (e.g., `/videos/play/wwdc2021/10133`)
   - Returns the transcript as Markdown, followed by the session's code samples when it has any
 
-- `fetchExternalDocumentation` - Fetches external Swift-DocC documentation by absolute HTTPS URL
-  - Parameters: `url` (string) - External URL (e.g., `https://swiftlang.github.io/swift-docc-plugin/documentation/swiftdoccplugin`)
+- `fetchExternalDocumentation` - Fetches external Swift-DocC documentation, or a swift.org documentation page that is not DocC, by absolute HTTPS URL
+  - Parameters: `url` (string) - External URL (e.g., `https://swiftlang.github.io/swift-docc-plugin/documentation/swiftdoccplugin` or `https://www.swift.org/documentation/api-design-guidelines/`)
   - Returns content as Markdown
 
 ### CLI
@@ -159,8 +164,9 @@ sosumi fetch /documentation/swift/array
 sosumi fetch /design/human-interface-guidelines/color
 sosumi fetch /videos/play/wwdc2021/10133
 
-# External Swift-DocC pages
+# External Swift-DocC pages and swift.org documentation
 sosumi fetch https://swiftlang.github.io/swift-docc-plugin/documentation/swiftdoccplugin
+sosumi fetch https://www.swift.org/documentation/api-design-guidelines/
 
 # Apple documentation search
 sosumi search "SwiftData"
