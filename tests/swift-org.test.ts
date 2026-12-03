@@ -5,7 +5,9 @@ import app from "../src/index"
 import {
   buildSwiftOrgPageUrl,
   ExternalNotFoundError,
+  exceedsHtmlNesting,
   fetchExternalDocumentationMarkdown,
+  MAX_HTML_NESTING,
   MAX_SWIFT_ORG_HTML_BYTES,
   MAX_SWIFT_ORG_REDIRECTS,
   renderSwiftOrgHtml,
@@ -617,7 +619,8 @@ describe("swift.org pages that are not DocC", () => {
     })
 
     it("bounds deeply nested content, code text, and titles", () => {
-      const depth = 5000
+      // Deeper than the renderer's depth guard, but within the parser's limit.
+      const depth = 200
       const nested = (tag: string, inner: string) =>
         `${`<${tag}>`.repeat(depth)}${inner}${`</${tag}>`.repeat(depth)}`
 
@@ -632,6 +635,37 @@ describe("swift.org pages that are not DocC", () => {
       expect(markdown).not.toContain("Deep text")
       expect(markdown).not.toContain("deep code")
       expect(markdown).toContain("Visible")
+    })
+
+    it("rejects deep nesting before parsing, with a 502 for callers", async () => {
+      const depth = MAX_HTML_NESTING * 100
+      const html = `<html><body><main><article>${"<span>".repeat(depth)}text</article></main></body></html>`
+      expect(exceedsHtmlNesting(html, MAX_HTML_NESTING)).toBe(true)
+      expect(renderSwiftOrgHtml(html, new URL(PAGE_URL))).toEqual({ kind: "too-deep" })
+
+      mockSwiftOrg({ html })
+      const result = fetchExternalDocumentationMarkdown(PAGE_URL)
+      await expect(result).rejects.toBeInstanceOf(HTTPException)
+      await expect(result).rejects.toMatchObject({
+        status: 502,
+        message: `${PAGE_URL} nests HTML elements too deeply to convert.`,
+      })
+    })
+
+    it("does not count elements with implied end tags as nesting", () => {
+      const html = `<main>${"<p>text".repeat(10_000)}${"<li>item".repeat(10_000)}<br><img src="a.png"><hr/></main>`
+      expect(exceedsHtmlNesting(html, MAX_HTML_NESTING)).toBe(false)
+      expect(exceedsHtmlNesting(apiDesignGuidelinesHtml, 32)).toBe(false)
+    })
+
+    it("sizes fences for many backtick runs without spreading them into Math.max", () => {
+      const runs = 200_000
+      const markdown = renderArticle(
+        `<p><code>${"` ".repeat(runs)}</code></p><pre><code>${"```\n".repeat(runs)}</code></pre>`,
+      )
+      // Each value would overflow the stack if spread into `Math.max`.
+      expect(markdown).toContain("`` ` ` ` ")
+      expect(markdown).toContain("````\n```\n```\n")
     })
 
     it("does not pad table rows to the widest row", () => {

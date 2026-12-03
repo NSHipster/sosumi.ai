@@ -110,6 +110,8 @@ export type SwiftOrgHtmlResult =
   | { kind: "robots-denied" }
   /** The page has no `<main>` or `<article>`, or its article has no content. */
   | { kind: "no-article" }
+  /** The page nests elements deeper than `MAX_HTML_NESTING`; nothing was parsed. */
+  | { kind: "too-deep" }
 
 /**
  * Extract the main article from a swift.org HTML page and convert it to
@@ -118,6 +120,9 @@ export type SwiftOrgHtmlResult =
  * Checks robots `<meta>` tags before it renders anything.
  */
 export function renderSwiftOrgHtml(html: string, pageUrl: URL): SwiftOrgHtmlResult {
+  if (exceedsHtmlNesting(html, MAX_HTML_NESTING)) {
+    return { kind: "too-deep" }
+  }
   const $ = load(html)
 
   const robotsDenied = $('meta[name="robots" i]')
@@ -207,9 +212,85 @@ function boundedText(node: AnyNode, depth = 0): string {
   return node.children.map((child) => boundedText(child, depth + 1)).join("")
 }
 
+/**
+ * The length of the longest match of a global pattern, or of its capture
+ * group `group`. Uses a loop, because spreading every match into `Math.max`
+ * can pass more arguments than the engine allows.
+ */
+function longestMatch(text: string, pattern: RegExp, group = 0): number {
+  let longest = 0
+  for (const match of text.matchAll(pattern)) {
+    longest = Math.max(longest, match[group].length)
+  }
+  return longest
+}
+
+/**
+ * The deepest element nesting that Sosumi parses. htmlparser2's cost grows
+ * with nesting depth, and real swift.org pages stay far below this.
+ */
+export const MAX_HTML_NESTING = 256
+
+/**
+ * Elements without an end tag, or whose end tag parsers imply when a sibling
+ * starts, so that they don't add nesting depth.
+ */
+const NESTING_EXEMPT_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "colgroup",
+  "dd",
+  "dt",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "li",
+  "link",
+  "meta",
+  "option",
+  "optgroup",
+  "p",
+  "rp",
+  "rt",
+  "source",
+  "tbody",
+  "td",
+  "tfoot",
+  "th",
+  "thead",
+  "tr",
+  "track",
+  "wbr",
+])
+
+/**
+ * Estimate element nesting with one linear scan of the tags, before the
+ * parser builds a DOM.
+ */
+export function exceedsHtmlNesting(html: string, maxDepth: number): boolean {
+  // `[^<>]*` stops at the next `<`, so an unclosed tag can't make the scan
+  // quadratic.
+  const tagPattern = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)[^<>]*>/g
+  let depth = 0
+  for (const match of html.matchAll(tagPattern)) {
+    const name = match[2].toLowerCase()
+    if (NESTING_EXEMPT_TAGS.has(name) || match[0].endsWith("/>")) {
+      continue
+    }
+    if (match[1]) {
+      depth = Math.max(0, depth - 1)
+    } else if (++depth > maxDepth) {
+      return true
+    }
+  }
+  return false
+}
+
 function codeSpan(text: string): string {
-  const longestRun = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length))
-  const fence = "`".repeat(longestRun + 1)
+  const fence = "`".repeat(longestMatch(text, /`+/g) + 1)
   const padding = text.startsWith("`") || text.endsWith("`") ? " " : ""
   return `${fence}${padding}${text}${padding}${fence}`
 }
@@ -310,10 +391,7 @@ class MarkdownRenderer {
     const language = codeLanguage(pre)
     // A line that starts with up to three spaces and three or more backticks
     // could close the fence, so the fence must be longer than any such run.
-    const longestRun = Math.max(
-      0,
-      ...(code.match(/^ {0,3}`{3,}/gm) ?? []).map((run) => run.trimStart().length),
-    )
+    const longestRun = longestMatch(code, /^ {0,3}(`{3,})/gm, 1)
     const fence = "`".repeat(Math.max(3, longestRun + 1))
     return `${fence}${language}\n${code}\n${fence}\n\n`
   }

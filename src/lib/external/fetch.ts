@@ -203,6 +203,10 @@ export async function fetchSwiftOrgPageMarkdown(
         "External host denied AI/doc access via a robots meta tag.",
         403,
       )
+    case "too-deep":
+      throw new HTTPException(502, {
+        message: `${withoutQuery(pageUrl)} nests HTML elements too deeply to convert.`,
+      })
     case "no-article":
       throw notFound("has no article content")
     case "page":
