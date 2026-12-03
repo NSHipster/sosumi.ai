@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import app from "../src/index"
+import { A2A_MEDIA_TYPE, A2A_PROTOCOL_VERSION, type A2AMessageResponse } from "../src/lib/a2a"
 import arrayData from "./fixtures/reference/array.json"
 
 const originalFetch = globalThis.fetch
@@ -55,8 +56,10 @@ describe("response cache", () => {
     const url = "https://sosumi.ai/documentation/swift/cache-headers"
 
     await request(url)
+    const upstreamCalls = fetchMock.mock.calls.length
     const { response } = await request(url)
 
+    expect(fetchMock.mock.calls.length).toBe(upstreamCalls)
     expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600, s-maxage=86400")
     expect(response.headers.get("Vary")).toBe("Accept")
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff")
@@ -70,9 +73,16 @@ describe("response cache", () => {
     const url = "https://sosumi.ai/documentation/swift/cache-accept"
 
     const markdown = await request(url, { headers: { Accept: "text/markdown" } })
+    const callsAfterMarkdown = fetchMock.mock.calls.length
     const json = await request(url, { headers: { Accept: "application/json" } })
+    // A JSON request is a cache miss, so it renders the page again.
+    const callsAfterJSON = fetchMock.mock.calls.length
+    expect(callsAfterJSON).toBe(callsAfterMarkdown * 2)
+
     const markdownAgain = await request(url, { headers: { Accept: "text/markdown" } })
     const jsonAgain = await request(url, { headers: { Accept: "application/json" } })
+    // Both repeated requests are cache hits.
+    expect(fetchMock.mock.calls.length).toBe(callsAfterJSON)
 
     expect(markdown.response.headers.get("Content-Type")).toContain("text/markdown")
     expect(json.response.headers.get("Content-Type")).toContain("application/json")
@@ -133,6 +143,30 @@ describe("response cache", () => {
 
     await request(url)
     expect(fetchMock.mock.calls.length).toBeGreaterThan(upstreamCalls)
+  })
+
+  it("serves an A2A documentation request when the cache is empty", async () => {
+    const { response, body } = await request("https://sosumi.ai/message:send", {
+      method: "POST",
+      headers: {
+        "A2A-Version": A2A_PROTOCOL_VERSION,
+        "Content-Type": A2A_MEDIA_TYPE,
+      },
+      body: JSON.stringify({
+        message: {
+          messageId: "cache-a2a",
+          role: "ROLE_USER",
+          parts: [{ text: "Fetch /documentation/swift/cache-a2a", mediaType: "text/plain" }],
+        },
+      }),
+    })
+
+    expect(response.status).toBe(200)
+    const message = (JSON.parse(body) as A2AMessageResponse).message
+    expect(message.parts[0]).toMatchObject({
+      mediaType: "text/markdown",
+      text: expect.stringContaining("# Array"),
+    })
   })
 
   it("does not cache in development", async () => {

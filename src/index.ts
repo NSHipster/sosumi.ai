@@ -1,5 +1,5 @@
 import { StreamableHTTPTransport } from "@hono/mcp"
-import { Hono } from "hono"
+import { type Context, Hono } from "hono"
 import { accepts } from "hono/accepts"
 import { cache } from "hono/cache"
 import { cors } from "hono/cors"
@@ -109,6 +109,17 @@ function isMarkdownContentRoute(path: string): boolean {
 // Routes whose successful responses are stored in the edge cache.
 // `/external/*` is not cached, so that an external host's opt-out
 // (`robots.txt` or `X-Robots-Tag`) and the operator's host lists apply to every request.
+// Returns the request's execution context, or `undefined` when there is none.
+// Workers always supply one; a direct `app.request` call, as in tests, may not.
+// Hono's `c.executionCtx` getter throws in that case.
+function executionContextOf(c: Context): ExecutionContext | undefined {
+  try {
+    return c.executionCtx
+  } catch {
+    return undefined
+  }
+}
+
 function isCachedRoute(path: string): boolean {
   return isMarkdownContentRoute(path) && !path.startsWith("/external/")
 }
@@ -408,6 +419,8 @@ app.post(A2A_MESSAGE_PATH, async (c) => {
         new URL(endpoint, c.req.url).toString(),
         { headers: { Accept: outputMode } },
         c.env,
+        // The response cache stores a page with `waitUntil`, which needs the execution context.
+        executionContextOf(c),
       )
       const text = await readA2ACapabilityText(capabilityResponse)
       if (!capabilityResponse.ok) {
