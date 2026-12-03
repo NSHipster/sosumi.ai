@@ -23,22 +23,33 @@ export class ExternalAccessError extends Error {
 
 /**
  * An external page with no Swift-DocC data, which is not an access denial.
+ *
+ * For swift.org, Sosumi also tries the page's HTML; `htmlPage` records the
+ * HTML URL and why it could not be used, such as "returned 404".
  */
 export class ExternalNotFoundError extends Error {
   readonly status = 404
+  readonly sourceUrl: URL
+  readonly notFoundUrl: URL
 
   /**
    * @param sourceUrl The requested documentation page
    * @param notFoundUrl The URL that returned 404, after any redirects
+   * @param htmlPage For swift.org, the HTML page that Sosumi also tried,
+   *   after any redirects, and why it could not be used, such as "returned 404"
    *
    * The message names each URL by origin and path only,
    * because errors are logged and a query string can hold private values.
    */
-  constructor(sourceUrl: URL, notFoundUrl: URL) {
+  constructor(sourceUrl: URL, notFoundUrl: URL, htmlPage?: { url: URL; result: string }) {
     super(
-      `No Swift-DocC documentation page exists at ${withoutQuery(sourceUrl)} (${withoutQuery(notFoundUrl)} returned 404).`,
+      htmlPage
+        ? `No Swift-DocC documentation page or swift.org HTML page exists at ${withoutQuery(sourceUrl)} (${withoutQuery(notFoundUrl)} returned 404; ${withoutQuery(htmlPage.url)} ${htmlPage.result}).`
+        : `No Swift-DocC documentation page exists at ${withoutQuery(sourceUrl)} (${withoutQuery(notFoundUrl)} returned 404).`,
     )
     this.name = "ExternalNotFoundError"
+    this.sourceUrl = sourceUrl
+    this.notFoundUrl = notFoundUrl
   }
 }
 

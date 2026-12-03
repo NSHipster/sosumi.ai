@@ -28,8 +28,7 @@ import {
   decodeExternalTargetPath,
   ExternalAccessError,
   ExternalNotFoundError,
-  extractExternalDocumentationBasePath,
-  fetchExternalDocCJSON,
+  fetchExternalDocumentationMarkdown,
   validateExternalDocumentationUrl,
 } from "./lib/external"
 import { NotFoundError } from "./lib/fetch"
@@ -597,11 +596,7 @@ app.get("/external/*", async (c) => {
   const rawTarget = decodeExternalTargetPath(path)
   const targetUrl = validateExternalDocumentationUrl(rawTarget)
 
-  const jsonData = await fetchExternalDocCJSON(targetUrl, c.env)
-  const externalBasePath = extractExternalDocumentationBasePath(targetUrl)
-  const markdown = await renderFromJSON(jsonData, targetUrl.toString(), {
-    externalOrigin: `${targetUrl.origin}${externalBasePath}`,
-  })
+  const markdown = await fetchExternalDocumentationMarkdown(targetUrl.toString(), c.env)
 
   if (!markdown || markdown.trim().length < 100) {
     throw new HTTPException(502, {

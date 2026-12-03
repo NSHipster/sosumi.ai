@@ -1,0 +1,510 @@
+/**
+ * Converts swift.org pages that are not Swift-DocC (the site builds them with
+ * Jekyll) from HTML to Markdown.
+ *
+ * Uses cheerio's htmlparser2-only `slim` entry point, which runs in both
+ * Cloudflare Workers and the Node.js CLI.
+ */
+
+import { load } from "cheerio/slim"
+import type { AnyNode, Element } from "domhandler"
+import { CONTENT_TOO_DEEP, formatList, MAX_CONTENT_DEPTH } from "../markdown"
+
+const SWIFT_ORG_HOSTS = new Set(["swift.org", "www.swift.org"])
+const SWIFT_ORG_CANONICAL_HOST = "www.swift.org"
+
+/**
+ * Elements that never carry article content: page chrome, scripts, styles,
+ * and form controls (such as the API Design Guidelines' detail checkboxes and
+ * "Expand all details now" button).
+ */
+const REMOVED_SELECTORS = [
+  "script",
+  "style",
+  "noscript",
+  "template",
+  "svg",
+  "iframe",
+  "nav",
+  "footer",
+  "form",
+  "input",
+  "button",
+  "select",
+  "textarea",
+  // swift.org marks content for the screen only, such as the instructions
+  // for expanding hidden details. Markdown follows the print layout, which
+  // shows every detail.
+  ".screenonly",
+].join(", ")
+
+const BLOCK_TAGS = new Set([
+  "address",
+  "article",
+  "aside",
+  "blockquote",
+  "dd",
+  "details",
+  "div",
+  "dl",
+  "dt",
+  "figcaption",
+  "figure",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "header",
+  "hr",
+  "li",
+  "main",
+  "ol",
+  "p",
+  "pre",
+  "section",
+  "summary",
+  "table",
+  "ul",
+])
+
+/**
+ * Stands in for a `<br>` until inline rendering finishes, so whitespace
+ * collapsing keeps it. A Unicode private-use character, which page text
+ * does not contain.
+ */
+const LINE_BREAK = "\uE000"
+const LINE_BREAK_PATTERN = / ?\uE000 ?/g
+
+/** Classes on `<div>` elements that swift.org styles as callouts. */
+const CALLOUT_CLASSES = ["warning", "note", "important", "info"]
+
+export function isSwiftOrgHost(hostname: string): boolean {
+  return SWIFT_ORG_HOSTS.has(hostname.toLowerCase())
+}
+
+/**
+ * Normalize a swift.org page URL to the form the site serves without a
+ * redirect: the `www` host, and a trailing slash on directory-style paths.
+ * URLs with and without a trailing slash map to the same page URL.
+ */
+export function buildSwiftOrgPageUrl(sourceUrl: URL): URL {
+  const pageUrl = new URL(sourceUrl.toString())
+  pageUrl.hostname = SWIFT_ORG_CANONICAL_HOST
+  const lastSegment = pageUrl.pathname.split("/").pop() ?? ""
+  if (lastSegment && !lastSegment.includes(".")) {
+    pageUrl.pathname = `${pageUrl.pathname}/`
+  }
+  return pageUrl
+}
+
+export interface SwiftOrgPage {
+  title: string
+  markdown: string
+  /** Whether a `<meta name="robots">` tag denies AI or indexing access. */
+  robotsDenied: boolean
+}
+
+/**
+ * Extract the main article from a swift.org HTML page and convert it to
+ * Markdown, with front matter and the standard sosumi.ai footer.
+ */
+export function renderSwiftOrgHtml(html: string, pageUrl: URL): SwiftOrgPage {
+  const $ = load(html)
+
+  const robotsDenied = $('meta[name="robots" i]')
+    .toArray()
+    .some((meta) => containsRestrictiveRobotsDirective($(meta).attr("content")))
+
+  const article = $("main article").first().length
+    ? $("main article").first()
+    : $("article").first().length
+      ? $("article").first()
+      : $("main").first().length
+        ? $("main").first()
+        : $("body").first()
+
+  article.find(REMOVED_SELECTORS).remove()
+
+  const headerTitle = article.find("header h1").first()
+  const firstHeading = article.find("h1").first()
+  const documentTitle = $("title")
+    .first()
+    .text()
+    .replace(/\s*\|\s*Swift\.org\s*$/i, "")
+  const title = collapseWhitespace(
+    (headerTitle.length ? headerTitle : firstHeading).text() || documentTitle,
+  )
+  if (headerTitle.length) {
+    headerTitle.closest("header").remove()
+  } else {
+    firstHeading.remove()
+  }
+
+  const renderer = new MarkdownRenderer(pageUrl)
+  const body = renderer.renderBlocks(article.contents().toArray(), 0).trim()
+
+  let markdown = "---\n"
+  if (title) {
+    markdown += `title: ${title}\n`
+  }
+  markdown += `source: ${pageUrl.toString()}\n`
+  markdown += `timestamp: ${new Date().toISOString()}\n`
+  markdown += "---\n\n"
+  if (title) {
+    markdown += `# ${title}\n\n`
+  }
+  markdown += body
+  markdown += `\n\n---\n\n`
+  markdown += `*Extracted by [sosumi.ai](https://sosumi.ai) - Making Apple docs AI-readable.*\n`
+  markdown += `*This is unofficial content. All documentation belongs to the owners of ${pageUrl.host}.*\n`
+
+  return { title, markdown, robotsDenied }
+}
+
+function containsRestrictiveRobotsDirective(content: string | undefined): boolean {
+  if (!content) {
+    return false
+  }
+  const directives = content
+    .toLowerCase()
+    .split(",")
+    .map((token) => token.trim())
+  return directives.some((token) => ["none", "noindex", "noai"].includes(token))
+}
+
+function isElement(node: AnyNode): node is Element {
+  return node.type === "tag" || node.type === "script" || node.type === "style"
+}
+
+function isBlockNode(node: AnyNode): boolean {
+  return isElement(node) && BLOCK_TAGS.has(node.name)
+}
+
+function collapseWhitespace(text: string): string {
+  return text.replace(/\s+/g, " ").trim()
+}
+
+function classList(element: Element): string[] {
+  return (element.attribs.class ?? "").split(/\s+/).filter(Boolean)
+}
+
+function textContent(node: AnyNode): string {
+  if (node.type === "text") {
+    return node.data
+  }
+  if (isElement(node)) {
+    if (node.name === "br") {
+      return "\n"
+    }
+    return node.children.map(textContent).join("")
+  }
+  return ""
+}
+
+function codeSpan(text: string): string {
+  const longestRun = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length))
+  const fence = "`".repeat(longestRun + 1)
+  const padding = text.startsWith("`") || text.endsWith("`") ? " " : ""
+  return `${fence}${padding}${text}${padding}${fence}`
+}
+
+class MarkdownRenderer {
+  constructor(private readonly pageUrl: URL) {}
+
+  /**
+   * Render a sequence of sibling nodes as Markdown blocks. Runs of inline
+   * nodes between block elements become paragraphs.
+   */
+  renderBlocks(nodes: AnyNode[], depth: number): string {
+    if (depth > MAX_CONTENT_DEPTH) {
+      return `${CONTENT_TOO_DEEP}\n\n`
+    }
+
+    let output = ""
+    let inlineRun: AnyNode[] = []
+    const flushInline = () => {
+      const paragraph = this.renderInline(inlineRun, depth).trim()
+      if (paragraph) {
+        output += `${paragraph}\n\n`
+      }
+      inlineRun = []
+    }
+
+    for (const node of nodes) {
+      if (isBlockNode(node)) {
+        flushInline()
+        output += this.renderBlock(node as Element, depth + 1)
+      } else {
+        inlineRun.push(node)
+      }
+    }
+    flushInline()
+    return output
+  }
+
+  private renderBlock(element: Element, depth: number): string {
+    switch (element.name) {
+      case "h1":
+      case "h2":
+      case "h3":
+      case "h4":
+      case "h5":
+      case "h6": {
+        const text = this.renderInline(element.children, depth).trim()
+        if (!text) {
+          return ""
+        }
+        const level = Number(element.name.slice(1))
+        return `${"#".repeat(level)} ${text.replace(/\n+/g, " ")}\n\n`
+      }
+      case "p":
+      case "dd":
+      case "figcaption":
+      case "summary": {
+        const text = this.renderInline(element.children, depth).trim()
+        return text ? `${text}\n\n` : ""
+      }
+      case "dt": {
+        const text = this.renderInline(element.children, depth).trim()
+        return text ? `**${text}**\n\n` : ""
+      }
+      case "hr":
+        return "---\n\n"
+      case "pre":
+        return this.renderCodeBlock(element)
+      case "ul":
+      case "ol":
+        return this.renderList(element, depth)
+      case "table":
+        return this.renderTable(element, depth)
+      case "blockquote":
+        return quote(this.renderBlocks(element.children, depth))
+      case "div": {
+        const content = this.renderBlocks(element.children, depth)
+        const isCallout = classList(element).some((name) => CALLOUT_CLASSES.includes(name))
+        return isCallout ? quote(content) : content
+      }
+      default:
+        return this.renderBlocks(element.children, depth)
+    }
+  }
+
+  private renderList(list: Element, depth: number): string {
+    const items = list.children
+      .filter((child): child is Element => isElement(child) && child.name === "li")
+      .map((item) => this.renderBlocks(item.children, depth + 1).trim())
+    if (items.length === 0) {
+      return ""
+    }
+    return formatList(items, list.name === "ol")
+  }
+
+  private renderCodeBlock(pre: Element): string {
+    const code = textContent(pre).replace(/\r\n?/g, "\n").replace(/^\n/, "").replace(/\s+$/, "")
+    const language = codeLanguage(pre)
+    const longestRun = Math.max(0, ...(code.match(/^`{3,}/gm) ?? []).map((run) => run.length))
+    const fence = "`".repeat(Math.max(3, longestRun + 1))
+    return `${fence}${language}\n${code}\n${fence}\n\n`
+  }
+
+  private renderTable(table: Element, depth: number): string {
+    const rows: Element[] = []
+    const collectRows = (parent: Element) => {
+      for (const child of parent.children) {
+        if (!isElement(child)) continue
+        if (child.name === "tr") {
+          rows.push(child)
+        } else if (["thead", "tbody", "tfoot"].includes(child.name)) {
+          collectRows(child)
+        }
+      }
+    }
+    collectRows(table)
+
+    const cellRows = rows.map((row) =>
+      row.children
+        .filter((cell): cell is Element => isElement(cell) && ["td", "th"].includes(cell.name))
+        .map((cell) => ({
+          header: cell.name === "th",
+          text: this.renderBlocks(cell.children, depth)
+            .trim()
+            .replace(/\s*\n+\s*/g, " ")
+            .replace(/\|/g, "\\|"),
+        })),
+    )
+    const columnCount = Math.max(0, ...cellRows.map((cells) => cells.length))
+    if (columnCount === 0) {
+      return ""
+    }
+
+    const pad = (cells: string[]) => [
+      ...cells,
+      ...Array<string>(columnCount - cells.length).fill(""),
+    ]
+    const formatRow = (cells: string[]) => `| ${pad(cells).join(" | ")} |`
+
+    const hasHeaderRow = cellRows[0].length > 0 && cellRows[0].every((cell) => cell.header)
+    const headerCells = hasHeaderRow ? cellRows[0].map((cell) => cell.text) : []
+    const bodyRows = hasHeaderRow ? cellRows.slice(1) : cellRows
+
+    const lines = [
+      formatRow(headerCells),
+      `| ${Array<string>(columnCount).fill("---").join(" | ")} |`,
+      ...bodyRows.map((cells) => formatRow(cells.map((cell) => cell.text))),
+    ]
+    return `${lines.join("\n")}\n\n`
+  }
+
+  /**
+   * Render inline content as one Markdown line, with hard line breaks for
+   * `<br>` elements.
+   */
+  private renderInline(nodes: AnyNode[], depth: number): string {
+    return this.collapseInline(nodes, depth).replace(LINE_BREAK_PATTERN, "\\\n").trim()
+  }
+
+  /**
+   * Render inline content with whitespace collapsed, keeping `<br>`
+   * placeholders so that nested calls don't collapse them.
+   */
+  private collapseInline(nodes: AnyNode[], depth: number): string {
+    return nodes
+      .map((node) => this.renderInlineNode(node, depth))
+      .join("")
+      .replace(/\s+/g, " ")
+  }
+
+  private renderInlineNode(node: AnyNode, depth: number): string {
+    if (node.type === "text") {
+      return node.data
+    }
+    if (!isElement(node)) {
+      return ""
+    }
+    if (depth > MAX_CONTENT_DEPTH) {
+      return ""
+    }
+
+    const inner = () => this.collapseInline(node.children, depth + 1)
+    switch (node.name) {
+      case "br":
+        // `renderInline` turns this placeholder into a hard line break.
+        return LINE_BREAK
+      case "strong":
+      case "b":
+        return wrapInline(inner(), "**")
+      case "em":
+      case "i":
+        return wrapInline(inner(), "*")
+      case "code":
+      case "kbd":
+      case "samp": {
+        const text = collapseWhitespace(textContent(node))
+        return text ? codeSpan(text) : ""
+      }
+      case "a":
+        return this.renderLink(node, inner())
+      case "img":
+        return this.renderImage(node)
+      default:
+        if (BLOCK_TAGS.has(node.name)) {
+          // Block content inside inline context, such as a paragraph in a
+          // table cell, is flattened to a single line.
+          return ` ${this.renderBlocks(node.children, depth + 1).trim()} `
+        }
+        return inner()
+    }
+  }
+
+  private renderLink(anchor: Element, label: string): string {
+    const text = label.trim()
+    if (!text) {
+      // Drop links without text, such as heading permalinks whose only
+      // content was an SVG icon.
+      return ""
+    }
+    const href = this.resolveUrl(anchor.attribs.href)
+    if (!href) {
+      return label
+    }
+    return `[${text}](${href})`
+  }
+
+  private renderImage(image: Element): string {
+    const src = this.resolveUrl(image.attribs.src)
+    if (!src) {
+      return ""
+    }
+    const alt = collapseWhitespace(image.attribs.alt ?? "")
+    return `![${alt}](${src})`
+  }
+
+  private resolveUrl(rawUrl: string | undefined): string | null {
+    if (!rawUrl) {
+      return null
+    }
+    try {
+      const resolved = new URL(rawUrl.trim(), this.pageUrl)
+      if (!["http:", "https:", "mailto:"].includes(resolved.protocol)) {
+        return null
+      }
+      return resolved.toString().replace(/[()\s]/g, encodeURIComponent)
+    } catch {
+      return null
+    }
+  }
+}
+
+function wrapInline(text: string, marker: string): string {
+  const trimmed = text.trim()
+  if (!trimmed) {
+    return text
+  }
+  const leading = text.startsWith(" ") ? " " : ""
+  const trailing = text.endsWith(" ") ? " " : ""
+  return `${leading}${marker}${trimmed}${marker}${trailing}`
+}
+
+function quote(content: string): string {
+  const trimmed = content.trim()
+  if (!trimmed) {
+    return ""
+  }
+  const quoted = trimmed
+    .split("\n")
+    .map((line) => (line ? `> ${line}` : ">"))
+    .join("\n")
+  return `${quoted}\n\n`
+}
+
+/**
+ * Find a code block's language from a `language-*` class on the `<pre>`,
+ * its `<code>` child, or a wrapping element (Jekyll's Rouge highlighter puts
+ * it on the outer `<div>`).
+ */
+function codeLanguage(pre: Element): string {
+  const candidates: Element[] = []
+  const code = pre.children.find(
+    (child): child is Element => isElement(child) && child.name === "code",
+  )
+  if (code) {
+    candidates.push(code)
+  }
+  let current: Element | null = pre
+  for (let level = 0; current && level < 3; level++) {
+    candidates.push(current)
+    current = current.parent && isElement(current.parent) ? current.parent : null
+  }
+
+  for (const candidate of candidates) {
+    for (const name of classList(candidate)) {
+      const match = name.match(/^(?:language|lang)-(.+)$/)
+      if (match) {
+        return match[1]
+      }
+    }
+  }
+  return ""
+}

@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>API Design Guidelines | Swift.org</title>
+  
+  <meta name="author" content="Apple Inc." />
+  <meta name="viewport" content="width=device-width initial-scale=1" />
+  
+  <link rel="license" href="/LICENSE.txt" />
+  <link rel="stylesheet" media="all" href="/assets/stylesheets/application.css" />
+  <link rel="shortcut icon" sizes="16x16 24x24 32x32 48x48 64x64" type="image/vnd.microsoft.icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="57x57" href="/apple-touch-icon-57x57.png" />
+  <link rel="apple-touch-icon" sizes="72x72" href="/apple-touch-icon-72x72.png" />
+  <link rel="apple-touch-icon" sizes="76x76" href="/apple-touch-icon-76x76.png" />
+  <link rel="apple-touch-icon" sizes="114x114" href="/apple-touch-icon-114x114.png" />
+  <link rel="apple-touch-icon" sizes="120x120" href="/apple-touch-icon-120x120.png" />
+  <link rel="apple-touch-icon" sizes="144x144" href="/apple-touch-icon-144x144.png" />
+  <link rel="apple-touch-icon" sizes="152x152" href="/apple-touch-icon-152x152.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-180x180.png" />
+  <link rel="mask-icon" href="/assets/images/icon-swift.svg" color="#F05339" />
+  <link rel="alternate" type="application/atom+xml" title="Swift.org (Atom Feed)" href="/atom.xml" />
+
+  
+  <link rel="canonical" href="https://www.swift.org/documentation/api-design-guidelines/" />
+  
+
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:site" content="@SwiftLang" />
+  
+  <meta name="twitter:title" content="Swift.org" />
+  <meta name="twitter:description" content="Swift is a general-purpose programming language built using a modern approach to safety, performance, and software design patterns." />
+  
+
+  <meta property="og:site_name" content="Swift.org" />
+  <meta property="og:image" content="https://www.swift.org/apple-touch-icon-180x180.png" />
+  
+  
+  <meta property="og:title" content="Swift.org" />
+  <meta property="og:url" content="https://www.swift.org" />
+  <meta property="og:description" content="Swift is a general-purpose programming language built using a modern approach to safety, performance, and software design patterns." />
+  
+</head>
+
+<body>
+
+<script src="/assets/javascripts/color-scheme-toggle.js"></script>
+<header class="site-navigation">
+    <div class="wrapper">
+      <h1 class="logo">
+        <a href="/" title="Swift.org"> <svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 191.186 59.391"><path fill="#F05138" d="M59.387 16.45a82.463 82.463 0 0 0-.027-1.792c-.035-1.301-.112-2.614-.343-3.9-.234-1.307-.618-2.523-1.222-3.71a12.464 12.464 0 0 0-5.453-5.452C51.156.992 49.941.609 48.635.374c-1.288-.232-2.6-.308-3.902-.343a85.714 85.714 0 0 0-1.792-.027C42.23 0 41.52 0 40.813 0H18.578c-.71 0-1.419 0-2.128.004-.597.004-1.195.01-1.792.027-.325.009-.651.02-.978.036-.978.047-1.959.133-2.924.307-.98.176-1.908.436-2.811.81A12.503 12.503 0 0 0 3.89 3.89a12.46 12.46 0 0 0-2.294 3.158C.992 8.235.61 9.45.374 10.758c-.231 1.286-.308 2.599-.343 3.9a85.767 85.767 0 0 0-.027 1.792C-.001 17.16 0 17.869 0 18.578v22.235c0 .71 0 1.418.004 2.128.004.597.01 1.194.027 1.791.035 1.302.112 2.615.343 3.901.235 1.307.618 2.523 1.222 3.71a12.457 12.457 0 0 0 5.453 5.453c1.186.603 2.401.986 3.707 1.22 1.287.232 2.6.31 3.902.344.597.016 1.195.023 1.793.027.709.005 1.417.004 2.127.004h22.235c.709 0 1.418 0 2.128-.004.597-.004 1.194-.011 1.792-.027 1.302-.035 2.614-.112 3.902-.343 1.306-.235 2.521-.618 3.707-1.222a12.461 12.461 0 0 0 5.453-5.452c.604-1.187.987-2.403 1.222-3.71.231-1.286.308-2.6.343-3.9.016-.598.023-1.194.027-1.792.004-.71.004-1.419.004-2.129V18.578c0-.71 0-1.419-.004-2.128z"/><path fill="#FFF" d="m47.06 36.66-.004-.004c.066-.224.134-.446.191-.675 2.465-9.821-3.55-21.432-13.731-27.546 4.461 6.048 6.434 13.374 4.681 19.78-.156.571-.344 1.12-.552 1.653-.225-.148-.51-.316-.89-.527 0 0-10.127-6.252-21.103-17.312-.288-.29 5.852 8.777 12.822 16.14-3.284-1.843-12.434-8.5-18.227-13.802.712 1.187 1.558 2.33 2.489 3.43C17.573 23.932 23.882 31.5 31.44 37.314c-5.31 3.25-12.814 3.502-20.285.003a30.646 30.646 0 0 1-5.193-3.098c3.162 5.058 8.033 9.423 13.96 11.97 7.07 3.039 14.1 2.833 19.336.05l-.004.007c.024-.016.055-.032.08-.047.214-.116.428-.234.636-.358 2.516-1.306 7.485-2.63 10.152 2.559.654 1.27 2.041-5.46-3.061-11.74z"/><path id="logotype" d="M81.93 38.542c.465 4.12 4.394 6.822 9.852 6.822 5.185 0 8.924-2.701 8.924-6.44 0-3.22-2.265-5.185-7.478-6.495l-5.048-1.282c-7.26-1.801-10.534-5.077-10.534-10.48 0-6.658 5.813-11.27 14.082-11.27 8.022 0 13.726 4.639 13.917 11.325h-5.32c-.41-4.093-3.74-6.604-8.734-6.604-4.94 0-8.378 2.538-8.378 6.249 0 2.892 2.13 4.612 7.369 5.95l4.202 1.09c8.133 1.993 11.462 5.159 11.462 10.863 0 7.259-5.759 11.816-14.928 11.816-8.514 0-14.327-4.53-14.763-11.543h5.376zM140.049 49.43h-5.35l-6.249-21.776h-.109L122.12 49.43h-5.348l-7.914-28.518h5.184l5.513 22.896h.11l6.221-22.896h5.021l6.277 22.896h.11l5.512-22.896h5.13L140.05 49.43zM151.39 13.244c0-1.718 1.419-3.11 3.138-3.11 1.746 0 3.165 1.392 3.165 3.11 0 1.72-1.419 3.139-3.165 3.139a3.157 3.157 0 0 1-3.139-3.139zm.545 7.669h5.213V49.43h-5.213V20.913zM191.186 25.116v-4.204h-5.513v-6.821h-5.185v6.821h-9.964v-2.51c.027-2.538 1.01-3.603 3.357-3.603.764 0 1.528.083 2.156.192v-4.094a18.193 18.193 0 0 0-2.756-.218c-5.568 0-7.915 2.32-7.915 7.642v2.591h-3.983v4.204h3.983V49.43h5.185V25.116H180.488v16.838c0 5.512 2.101 7.64 7.559 7.64 1.174 0 2.51-.082 3.111-.218v-4.257c-.355.055-1.392.137-1.965.137-2.428 0-3.52-1.147-3.52-3.712V25.116h5.513z"/></svg> </a>
+      </h1>
+  
+      <!-- desktop-navigation -->
+      <nav class="desktop-navigation" role="navigation">
+        <ul class="navigation-items">
+  
+  <li class="nav-item ">
+    <a href="https://docs.swift.org/latest/documentation/" data-text="Docs"><span>Docs</span></a>
+  </li>
+  
+  <li class="nav-item ">
+    <a href="/community/" data-text="Community"><span>Community</span></a>
+  </li>
+  
+  <li class="nav-item ">
+    <a href="/packages/" data-text="Packages"><span>Packages</span></a>
+  </li>
+  
+  <li class="nav-item ">
+    <a href="/blog/" data-text="Blog"><span>Blog</span></a>
+  </li>
+  
+  <li class="border">
+    <span />
+  </li>
+  <li class="nav-item ">
+    <a href="/install/" data-text="Install"><span>Install <span>(6.4.3)</span></span></a>
+  </li>
+</ul>
+      </nav>
+  
+      <!-- toggle -->
+      <button
+        id="menu-toggle"
+        class="menu-item menu-toggle open"
+        aria-expanded="false"
+        aria-label="Toggle Navigation Menu"
+      />
+    </div>
+  
+    <!-- mobile-navigation -->
+    <nav class="mobile-navigation" role="navigation">
+        <ul class="navigation-items">
+  
+  <li class="nav-item ">
+    <a href="https://docs.swift.org/latest/documentation/" data-text="Docs"><span>Docs</span></a>
+  </li>
+  
+  <li class="nav-item ">
+    <a href="/community/" data-text="Community"><span>Community</span></a>
+  </li>
+  
+  <li class="nav-item ">
+    <a href="/packages/" data-text="Packages"><span>Packages</span></a>
+  </li>
+  
+  <li class="nav-item ">
+    <a href="/blog/" data-text="Blog"><span>Blog</span></a>
+  </li>
+  
+  <li class="border">
+    <span />
+  </li>
+  <li class="nav-item ">
+    <a href="/install/" data-text="Install"><span>Install <span>(6.4.3)</span></span></a>
+  </li>
+</ul>
+    </nav>
+  </header>
+  
+<main role="main">
+  <article class="page">
+  
+    
+      <header>
+        <h1>API Design Guidelines</h1>
+      </header>
+    
+  
+
+  <!--  -->
+<style>
+article pre {
+    overflow: visible;
+}
+</style>
+
+<!--  -->
+
+<div class="info screenonly">
+  <p>To facilitate use as a quick reference, the details of many guidelines
+can be expanded individually. Details are never hidden when this page
+is printed.
+<input type="button" id="toggle" value="Expand all details now" onclick="show_or_hide_all()" /></p>
+</div>
+
+<h2 class="header-with-anchor" id="table-of-contents">Table of Contents <a title="Permalink for Table of Contents section" href="#table-of-contents">
+            <?xml version="1.0" encoding="utf-8"?> <svg width="18px" height="18px" viewBox="0 0 14 14" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="m 11.58824,9.823529 q 0,-0.294117 -0.20589,-0.499999 L 9.85294,7.794118 q -0.20588,-0.205883 -0.5,-0.205883 -0.30882,0 -0.52941,0.235295 0.0221,0.02206 0.13971,0.136029 0.11764,0.113971 0.15808,0.158088 0.0404,0.04412 0.1103,0.139706 0.0698,0.09559 0.0956,0.1875 0.0257,0.09191 0.0257,0.202206 0,0.294117 -0.20588,0.5 -0.20588,0.205882 -0.5,0.205882 -0.1103,0 -0.20221,-0.02573 Q 8.35293,9.301471 8.25733,9.231621 8.16173,9.161771 8.11763,9.121327 8.07353,9.080887 7.95954,8.963238 7.84557,8.845591 7.82351,8.823533 7.58086,9.051474 7.58086,9.360297 q 0,0.294118 0.20588,0.5 l 1.51471,1.522059 q 0.19853,0.19853 0.5,0.19853 0.29412,0 0.5,-0.191177 l 1.08088,-1.073529 q 0.20589,-0.205883 0.20589,-0.492648 z M 6.41912,4.639706 q 0,-0.294118 -0.20588,-0.5 L 4.69853,2.617647 q -0.20588,-0.205882 -0.5,-0.205882 -0.28677,0 -0.5,0.198529 L 2.61765,3.683823 q -0.20589,0.205883 -0.20589,0.492648 0,0.294117 0.20589,0.499999 l 1.52941,1.529412 q 0.19853,0.19853 0.5,0.19853 0.30882,0 0.52941,-0.227942 Q 5.15437,6.15441 5.03676,6.040441 4.91912,5.92647 4.87868,5.882353 4.83828,5.838233 4.76838,5.742647 q -0.0698,-0.09559 -0.0956,-0.1875 -0.0257,-0.09191 -0.0257,-0.202206 0,-0.294117 0.20588,-0.5 0.20588,-0.205882 0.5,-0.205882 0.1103,0 0.20221,0.02573 0.0919,0.02573 0.1875,0.09559 0.0956,0.06985 0.1397,0.110294 0.0441,0.04044 0.15809,0.158089 Q 6.15443,5.154409 6.17649,5.176467 6.41914,4.948526 6.41914,4.639703 z M 13,9.823529 q 0,0.882353 -0.625,1.492647 l -1.08088,1.07353 Q 10.68382,13 9.80147,13 q -0.88971,0 -1.5,-0.625 L 6.78676,10.852941 Q 6.17647,10.242647 6.17647,9.360294 q 0,-0.904412 0.64706,-1.536764 L 6.17647,7.176471 Q 5.54412,7.82353 4.64706,7.82353 q -0.88235,0 -1.5,-0.617648 L 1.617647,5.676471 Q 1,5.058824 1,4.176471 1,3.294118 1.625,2.683824 L 2.70588,1.610294 Q 3.31618,1 4.19853,1 q 0.88971,0 1.5,0.625 l 1.51471,1.522059 q 0.61029,0.610294 0.61029,1.492647 0,0.904412 -0.64706,1.536764 L 7.82353,6.823529 Q 8.45588,6.17647 9.35294,6.17647 q 0.88235,0 1.5,0.617648 l 1.52941,1.529411 Q 13,8.941176 13,9.823529 z"/></svg>
+          </a></h2>
+
+<ul id="markdown-toc">
+  <li><a href="#introduction" id="markdown-toc-introduction">Introduction</a></li>
+  <li><a href="#fundamentals" id="markdown-toc-fundamentals">Fundamentals</a></li>
+  <li><a href="#naming" id="markdown-toc-naming">Naming</a>    <ul>
+      <li><a href="#promote-clear-usage" id="markdown-toc-promote-clear-usage">Promote Clear Usage</a></li>
+      <li><a href="#strive-for-fluent-usage" id="markdown-toc-strive-for-fluent-usage">Strive for Fluent Usage</a></li>
+      <li><a href="#use-terminology-well" id="markdown-toc-use-terminology-well">Use Terminology Well</a></li>
+    </ul>
+  </li>
+  <li><a href="#conventions" id="markdown-toc-conventions">Conventions</a>    <ul>
+      <li><a href="#general-conventions" id="markdown-toc-general-conventions">General Conventions</a></li>
+      <li><a href="#parameter-names" id="markdown-toc-parameter-names">Parameters</a></li>
+      <li><a href="#argument-labels" id="markdown-toc-argument-labels">Argument Labels</a></li>
+    </ul>
+  </li>
+  <li><a href="#special-instructions" id="markdown-toc-special-instructions">Special Instructions</a></li>
+</ul>
+
+<h2 id="introduction" class="header-with-anchor">Introduction <a title="Permalink for Introduction section" href="#introduction">
+            <?xml version="1.0" encoding="utf-8"?> <svg width="18px" height="18px" viewBox="0 0 14 14" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="m 11.58824,9.823529 q 0,-0.294117 -0.20589,-0.499999 L 9.85294,7.794118 q -0.20588,-0.205883 -0.5,-0.205883 -0.30882,0 -0.52941,0.235295 0.0221,0.02206 0.13971,0.136029 0.11764,0.113971 0.15808,0.158088 0.0404,0.04412 0.1103,0.139706 0.0698,0.09559 0.0956,0.1875 0.0257,0.09191 0.0257,0.202206 0,0.294117 -0.20588,0.5 -0.20588,0.205882 -0.5,0.205882 -0.1103,0 -0.20221,-0.02573 Q 8.35293,9.301471 8.25733,9.231621 8.16173,9.161771 8.11763,9.121327 8.07353,9.080887 7.95954,8.963238 7.84557,8.845591 7.82351,8.823533 7.58086,9.051474 7.58086,9.360297 q 0,0.294118 0.20588,0.5 l 1.51471,1.522059 q 0.19853,0.19853 0.5,0.19853 0.29412,0 0.5,-0.191177 l 1.08088,-1.073529 q 0.20589,-0.205883 0.20589,-0.492648 z M 6.41912,4.639706 q 0,-0.294118 -0.20588,-0.5 L 4.69853,2.617647 q -0.20588,-0.205882 -0.5,-0.205882 -0.28677,0 -0.5,0.198529 L 2.61765,3.683823 q -0.20589,0.205883 -0.20589,0.492648 0,0.294117 0.20589,0.499999 l 1.52941,1.529412 q 0.19853,0.19853 0.5,0.19853 0.30882,0 0.52941,-0.227942 Q 5.15437,6.15441 5.03676,6.040441 4.91912,5.92647 4.87868,5.882353 4.83828,5.838233 4.76838,5.742647 q -0.0698,-0.09559 -0.0956,-0.1875 -0.0257,-0.09191 -0.0257,-0.202206 0,-0.294117 0.20588,-0.5 0.20588,-0.205882 0.5,-0.205882 0.1103,0 0.20221,0.02573 0.0919,0.02573 0.1875,0.09559 0.0956,0.06985 0.1397,0.110294 0.0441,0.04044 0.15809,0.158089 Q 6.15443,5.154409 6.17649,5.176467 6.41914,4.948526 6.41914,4.639703 z M 13,9.823529 q 0,0.882353 -0.625,1.492647 l -1.08088,1.07353 Q 10.68382,13 9.80147,13 q -0.88971,0 -1.5,-0.625 L 6.78676,10.852941 Q 6.17647,10.242647 6.17647,9.360294 q 0,-0.904412 0.64706,-1.536764 L 6.17647,7.176471 Q 5.54412,7.82353 4.64706,7.82353 q -0.88235,0 -1.5,-0.617648 L 1.617647,5.676471 Q 1,5.058824 1,4.176471 1,3.294118 1.625,2.683824 L 2.70588,1.610294 Q 3.31618,1 4.19853,1 q 0.88971,0 1.5,0.625 l 1.51471,1.522059 q 0.61029,0.610294 0.61029,1.492647 0,0.904412 -0.64706,1.536764 L 7.82353,6.823529 Q 8.45588,6.17647 9.35294,6.17647 q 0.88235,0 1.5,0.617648 l 1.52941,1.529411 Q 13,8.941176 13,9.823529 z"/></svg>
+          </a></h2>
+
+<p>Delivering a clear, consistent developer experience when writing Swift code is largely defined by the names and idioms that appear in APIs.
+These design guidelines explain how to make sure that your code feels like a part of the larger Swift ecosystem.</p>
+
+<h2 id="fundamentals" class="header-with-anchor">Fundamentals <a title="Permalink for Fundamentals section" href="#fundamentals">
+            <?xml version="1.0" encoding="utf-8"?> <svg width="18px" height="18px" viewBox="0 0 14 14" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="m 11.58824,9.823529 q 0,-0.294117 -0.20589,-0.499999 L 9.85294,7.794118 q -0.20588,-0.205883 -0.5,-0.205883 -0.30882,0 -0.52941,0.235295 0.0221,0.02206 0.13971,0.136029 0.11764,0.113971 0.15808,0.158088 0.0404,0.04412 0.1103,0.139706 0.0698,0.09559 0.0956,0.1875 0.0257,0.09191 0.0257,0.202206 0,0.294117 -0.20588,0.5 -0.20588,0.205882 -0.5,0.205882 -0.1103,0 -0.20221,-0.02573 Q 8.35293,9.301471 8.25733,9.231621 8.16173,9.161771 8.11763,9.121327 8.07353,9.080887 7.95954,8.963238 7.84557,8.845591 7.82351,8.823533 7.58086,9.051474 7.58086,9.360297 q 0,0.294118 0.20588,0.5 l 1.51471,1.522059 q 0.19853,0.19853 0.5,0.19853 0.29412,0 0.5,-0.191177 l 1.08088,-1.073529 q 0.20589,-0.205883 0.20589,-0.492648 z M 6.41912,4.639706 q 0,-0.294118 -0.20588,-0.5 L 4.69853,2.617647 q -0.20588,-0.205882 -0.5,-0.205882 -0.28677,0 -0.5,0.198529 L 2.61765,3.683823 q -0.20589,0.205883 -0.20589,0.492648 0,0.294117 0.20589,0.499999 l 1.52941,1.529412 q 0.19853,0.19853 0.5,0.19853 0.30882,0 0.52941,-0.227942 Q 5.15437,6.15441 5.03676,6.040441 4.91912,5.92647 4.87868,5.882353 4.83828,5.838233 4.76838,5.742647 q -0.0698,-0.09559 -0.0956,-0.1875 -0.0257,-0.09191 -0.0257,-0.202206 0,-0.294117 0.20588,-0.5 0.20588,-0.205882 0.5,-0.205882 0.1103,0 0.20221,0.02573 0.0919,0.02573 0.1875,0.09559 0.0956,0.06985 0.1397,0.110294 0.0441,0.04044 0.15809,0.158089 Q 6.15443,5.154409 6.17649,5.176467 6.41914,4.948526 6.41914,4.639703 z M 13,9.823529 q 0,0.882353 -0.625,1.492647 l -1.08088,1.07353 Q 10.68382,13 9.80147,13 q -0.88971,0 -1.5,-0.625 L 6.78676,10.852941 Q 6.17647,10.242647 6.17647,9.360294 q 0,-0.904412 0.64706,-1.536764 L 6.17647,7.176471 Q 5.54412,7.82353 4.64706,7.82353 q -0.88235,0 -1.5,-0.617648 L 1.617647,5.676471 Q 1,5.058824 1,4.176471 1,3.294118 1.625,2.683824 L 2.70588,1.610294 Q 3.31618,1 4.19853,1 q 0.88971,0 1.5,0.625 l 1.51471,1.522059 q 0.61029,0.610294 0.61029,1.492647 0,0.904412 -0.64706,1.536764 L 7.82353,6.823529 Q 8.45588,6.17647 9.35294,6.17647 q 0.88235,0 1.5,0.617648 l 1.52941,1.529411 Q 13,8.941176 13,9.823529 z"/></svg>
+          </a></h2>
+
+<ul>
+  <li>
+    <p id="clarity-at-the-point-of-use"><strong>Clarity at the point of use</strong> is your most important goal.
+Entities such as methods and properties are declared only once but
+<em>used</em> repeatedly.  Design APIs to make those uses clear and
+concise.  When evaluating a design, reading a declaration is seldom
+sufficient; always examine a use case to make sure it looks
+clear in context.</p>
+  </li>
+  <li>
+    <p id="clarity-over-brevity"><strong>Clarity is more important than brevity.</strong>  Although Swift
+code can be compact, it is a <em>non-goal</em>
+to enable the smallest possible code with the fewest characters.
+Brevity in Swift code, where it occurs, is a side-effect of the
+strong type system and features that naturally reduce boilerplate.</p>
+  </li>
+  <li>
+    <p id="write-doc-comment"><strong>Write a documentation comment</strong>
+for every declaration. Insights gained by writing documentation can
+have a profound impact on your design, so don’t put it off.</p>
+
+    <div class="warning">
+      <p>If you are having trouble describing your API’s
+functionality in simple terms, <strong>you may have designed the wrong API.</strong></p>
+    </div>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+
+      <ul>
+        <li>
+          <p><strong>Use Swift’s <a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/">dialect of Markdown</a>.</strong></p>
+        </li>
+        <li>
+          <p><strong>Begin with a summary</strong> that describes the entity being declared.
+Often, an API can be completely understood from its declaration and
+its summary.</p>
+
+          <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">/// **Returns a "view" of `self` containing the same elements in**</span>
+<span class="c1">/// **reverse order.**</span>
+<span class="kd">func</span> <span class="nf">reversed</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kt">ReverseCollection</span><span class="o">&lt;</span><span class="k">Self</span><span class="o">&gt;</span>
+</code></pre></div>          </div>
+
+<input type="checkbox" class="detail">
+          <div class="more">
+
+            <ul>
+              <li>
+                <p><strong>Focus on the summary</strong>; it’s the most important part. Many
+excellent documentation comments consist of nothing more than a
+great summary.</p>
+              </li>
+              <li>
+                <p><strong>Use a single sentence fragment</strong> if possible, ending with a
+period.  Do not use a complete sentence.</p>
+              </li>
+              <li>
+                <p><strong>Describe what a function or method <em>does</em> and what it
+<em>returns</em></strong>, omitting null effects and <code class="language-plaintext highlighter-rouge">Void</code> returns:</p>
+
+                <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">/// **Inserts** `newHead` at the beginning of `self`.</span>
+<span class="k">mutating</span> <span class="kd">func</span> <span class="nf">prepend</span><span class="p">(</span><span class="n">_</span> <span class="nv">newHead</span><span class="p">:</span> <span class="kt">Int</span><span class="p">)</span>
+
+<span class="c1">/// **Returns** a `List` containing `head` followed by the elements</span>
+<span class="c1">/// of `self`.</span>
+<span class="kd">func</span> <span class="nf">prepending</span><span class="p">(</span><span class="n">_</span> <span class="nv">head</span><span class="p">:</span> <span class="kt">Element</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">List</span>
+
+<span class="c1">/// **Removes and returns** the first element of `self` if non-empty;</span>
+<span class="c1">/// returns `nil` otherwise.</span>
+<span class="k">mutating</span> <span class="kd">func</span> <span class="nf">popFirst</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kt">Element</span><span class="p">?</span>
+</code></pre></div>                </div>
+
+                <p>Note: in rare cases like <code class="language-plaintext highlighter-rouge">popFirst</code> above, the summary is formed
+of multiple sentence fragments separated by semicolons.</p>
+              </li>
+              <li>
+                <p><strong>Describe what a subscript <em>accesses</em></strong>:</p>
+
+                <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">/// **Accesses** the `index`th element.</span>
+<span class="nf">subscript</span><span class="p">(</span><span class="nv">index</span><span class="p">:</span> <span class="kt">Int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Element</span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span>
+</code></pre></div>                </div>
+              </li>
+              <li>
+                <p><strong>Describe what an initializer <em>creates</em></strong>:</p>
+
+                <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">/// **Creates** an instance containing `n` repetitions of `x`.</span>
+<span class="nf">init</span><span class="p">(</span><span class="n">count</span> <span class="nv">n</span><span class="p">:</span> <span class="kt">Int</span><span class="p">,</span> <span class="n">repeatedElement</span> <span class="nv">x</span><span class="p">:</span> <span class="kt">Element</span><span class="p">)</span>
+</code></pre></div>                </div>
+              </li>
+              <li>
+                <p>For all other declarations, <strong>describe what the declared entity <em>is</em></strong>.</p>
+
+                <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">/// **A collection that** supports equally efficient insertion/removal</span>
+<span class="c1">/// at any position.</span>
+<span class="kd">struct</span> <span class="kt">List</span> <span class="p">{</span>
+
+  <span class="c1">/// **The element at the beginning** of `self`, or `nil` if self is</span>
+  <span class="c1">/// empty.</span>
+  <span class="k">var</span> <span class="nv">first</span><span class="p">:</span> <span class="kt">Element</span><span class="p">?</span>
+  <span class="o">...</span>
+</code></pre></div>                </div>
+              </li>
+            </ul>
+
+          </div>
+        </li>
+        <li>
+          <p><strong>Optionally, continue</strong> with one or more paragraphs and bullet
+items.  Paragraphs are separated by blank lines and use complete
+sentences.</p>
+
+          <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">/// Writes the textual representation of each    &lt;span class="graphic"&gt;←&lt;/span&gt;&lt;span class="commentary"&gt; Summary&lt;/span&gt;</span>
+<span class="c1">/// element of `items` to the standard output.</span>
+<span class="c1">///                                              &lt;span class="graphic"&gt;←&lt;/span&gt;&lt;span class="commentary"&gt; Blank line&lt;/span&gt;</span>
+<span class="c1">/// The textual representation for each item `x` &lt;span class="graphic"&gt;←&lt;/span&gt;&lt;span class="commentary"&gt; Additional discussion&lt;/span&gt;</span>
+<span class="c1">/// is generated by the expression `String(x)`.</span>
+<span class="c1">///</span>
+<span class="c1">/// - **Parameter separator**: text to be printed    &lt;span class="graphic"&gt;⎫&lt;/span&gt;</span>
+<span class="c1">///   between items.                             &lt;span class="graphic"&gt;⎟&lt;/span&gt;</span>
+<span class="c1">/// - **Parameter terminator**: text to be printed   &lt;span class="graphic"&gt;⎬&lt;/span&gt;&lt;span class="commentary"&gt; &lt;a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/SymbolDocumentation.html#//apple_ref/doc/uid/TP40016497-CH51-SW14"&gt;Parameters section&lt;/a&gt;&lt;/span&gt;</span>
+<span class="c1">///   at the end.                                &lt;span class="graphic"&gt;⎟&lt;/span&gt;</span>
+<span class="c1">///                                              &lt;span class="graphic"&gt;⎭&lt;/span&gt;</span>
+<span class="c1">/// - **Note**: To print without a trailing          &lt;span class="graphic"&gt;⎫&lt;/span&gt;</span>
+<span class="c1">///   newline, pass `terminator: ""`             &lt;span class="graphic"&gt;⎟&lt;/span&gt;</span>
+<span class="c1">///                                              &lt;span class="graphic"&gt;⎬&lt;/span&gt;&lt;span class="commentary"&gt; &lt;a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/SymbolDocumentation.html#//apple_ref/doc/uid/TP40016497-CH51-SW13"&gt;Symbol commands&lt;/a&gt;&lt;/span&gt;</span>
+<span class="c1">/// - **SeeAlso**: `CustomDebugStringConvertible`,   &lt;span class="graphic"&gt;⎟&lt;/span&gt;</span>
+<span class="c1">///   `CustomStringConvertible`, `debugPrint`.   &lt;span class="graphic"&gt;⎭&lt;/span&gt;</span>
+<span class="kd">public</span> <span class="kd">func</span> <span class="n">print</span><span class="o">&lt;</span><span class="kt">Target</span><span class="p">:</span> <span class="kt">OutputStreamType</span><span class="o">&gt;</span><span class="p">(</span>
+  <span class="n">_</span> <span class="nv">items</span><span class="p">:</span> <span class="kt">Any</span><span class="o">...</span><span class="p">,</span> <span class="nv">separator</span><span class="p">:</span> <span class="kt">String</span> <span class="o">=</span> <span class="s">" "</span><span class="p">,</span> <span class="nv">terminator</span><span class="p">:</span> <span class="kt">String</span> <span class="o">=</span> <span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div>          </div>
+
+<input type="checkbox" class="detail">
+          <div class="more">
+
+            <ul>
+              <li>
+                <p><strong>Use recognized
+<a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/SymbolDocumentation.html#//apple_ref/doc/uid/TP40016497-CH51-SW1">symbol documentation markup</a>
+elements</strong> to add information beyond the summary, whenever
+appropriate.</p>
+              </li>
+              <li>
+                <p><strong>Know and use recognized bullet items with
+<a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/SymbolDocumentation.html#//apple_ref/doc/uid/TP40016497-CH51-SW13">symbol command syntax</a>.</strong> Popular development
+tools such as Xcode give special treatment to bullet items that
+start with the following keywords:</p>
+
+                <table>
+                  <tbody>
+                    <tr>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Attention.html">Attention</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Author.html">Author</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Authors.html">Authors</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Bug.html">Bug</a></td>
+                    </tr>
+                    <tr>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Complexity.html">Complexity</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Copyright.html">Copyright</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Date.html">Date</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Experiment.html">Experiment</a></td>
+                    </tr>
+                    <tr>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Important.html">Important</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Invariant.html">Invariant</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Note.html">Note</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Parameter.html">Parameter</a></td>
+                    </tr>
+                    <tr>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Parameters.html">Parameters</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Postcondition.html">Postcondition</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Precondition.html">Precondition</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Remark.html">Remark</a></td>
+                    </tr>
+                    <tr>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Requires.html">Requires</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Returns.html">Returns</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/SeeAlso.html">SeeAlso</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Since.html">Since</a></td>
+                    </tr>
+                    <tr>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Throws.html">Throws</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Todo.html">ToDo</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Version.html">Version</a></td>
+                      <td><a href="https://developer.apple.com/library/prerelease/mac/documentation/Xcode/Reference/xcode_markup_formatting_ref/Warning.html">Warning</a></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </li>
+            </ul>
+
+          </div>
+        </li>
+      </ul>
+
+    </div>
+  </li>
+</ul>
+
+<h2 id="naming" class="header-with-anchor">Naming <a title="Permalink for Naming section" href="#naming">
+            <?xml version="1.0" encoding="utf-8"?> <svg width="18px" height="18px" viewBox="0 0 14 14" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="m 11.58824,9.823529 q 0,-0.294117 -0.20589,-0.499999 L 9.85294,7.794118 q -0.20588,-0.205883 -0.5,-0.205883 -0.30882,0 -0.52941,0.235295 0.0221,0.02206 0.13971,0.136029 0.11764,0.113971 0.15808,0.158088 0.0404,0.04412 0.1103,0.139706 0.0698,0.09559 0.0956,0.1875 0.0257,0.09191 0.0257,0.202206 0,0.294117 -0.20588,0.5 -0.20588,0.205882 -0.5,0.205882 -0.1103,0 -0.20221,-0.02573 Q 8.35293,9.301471 8.25733,9.231621 8.16173,9.161771 8.11763,9.121327 8.07353,9.080887 7.95954,8.963238 7.84557,8.845591 7.82351,8.823533 7.58086,9.051474 7.58086,9.360297 q 0,0.294118 0.20588,0.5 l 1.51471,1.522059 q 0.19853,0.19853 0.5,0.19853 0.29412,0 0.5,-0.191177 l 1.08088,-1.073529 q 0.20589,-0.205883 0.20589,-0.492648 z M 6.41912,4.639706 q 0,-0.294118 -0.20588,-0.5 L 4.69853,2.617647 q -0.20588,-0.205882 -0.5,-0.205882 -0.28677,0 -0.5,0.198529 L 2.61765,3.683823 q -0.20589,0.205883 -0.20589,0.492648 0,0.294117 0.20589,0.499999 l 1.52941,1.529412 q 0.19853,0.19853 0.5,0.19853 0.30882,0 0.52941,-0.227942 Q 5.15437,6.15441 5.03676,6.040441 4.91912,5.92647 4.87868,5.882353 4.83828,5.838233 4.76838,5.742647 q -0.0698,-0.09559 -0.0956,-0.1875 -0.0257,-0.09191 -0.0257,-0.202206 0,-0.294117 0.20588,-0.5 0.20588,-0.205882 0.5,-0.205882 0.1103,0 0.20221,0.02573 0.0919,0.02573 0.1875,0.09559 0.0956,0.06985 0.1397,0.110294 0.0441,0.04044 0.15809,0.158089 Q 6.15443,5.154409 6.17649,5.176467 6.41914,4.948526 6.41914,4.639703 z M 13,9.823529 q 0,0.882353 -0.625,1.492647 l -1.08088,1.07353 Q 10.68382,13 9.80147,13 q -0.88971,0 -1.5,-0.625 L 6.78676,10.852941 Q 6.17647,10.242647 6.17647,9.360294 q 0,-0.904412 0.64706,-1.536764 L 6.17647,7.176471 Q 5.54412,7.82353 4.64706,7.82353 q -0.88235,0 -1.5,-0.617648 L 1.617647,5.676471 Q 1,5.058824 1,4.176471 1,3.294118 1.625,2.683824 L 2.70588,1.610294 Q 3.31618,1 4.19853,1 q 0.88971,0 1.5,0.625 l 1.51471,1.522059 q 0.61029,0.610294 0.61029,1.492647 0,0.904412 -0.64706,1.536764 L 7.82353,6.823529 Q 8.45588,6.17647 9.35294,6.17647 q 0.88235,0 1.5,0.617648 l 1.52941,1.529411 Q 13,8.941176 13,9.823529 z"/></svg>
+          </a></h2>
+
+<h3 id="promote-clear-usage" class="header-with-anchor">Promote Clear Usage <a title="Permalink for Promote Clear Usage section" href="#promote-clear-usage">
+            <?xml version="1.0" encoding="utf-8"?> <svg width="18px" height="18px" viewBox="0 0 14 14" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="m 11.58824,9.823529 q 0,-0.294117 -0.20589,-0.499999 L 9.85294,7.794118 q -0.20588,-0.205883 -0.5,-0.205883 -0.30882,0 -0.52941,0.235295 0.0221,0.02206 0.13971,0.136029 0.11764,0.113971 0.15808,0.158088 0.0404,0.04412 0.1103,0.139706 0.0698,0.09559 0.0956,0.1875 0.0257,0.09191 0.0257,0.202206 0,0.294117 -0.20588,0.5 -0.20588,0.205882 -0.5,0.205882 -0.1103,0 -0.20221,-0.02573 Q 8.35293,9.301471 8.25733,9.231621 8.16173,9.161771 8.11763,9.121327 8.07353,9.080887 7.95954,8.963238 7.84557,8.845591 7.82351,8.823533 7.58086,9.051474 7.58086,9.360297 q 0,0.294118 0.20588,0.5 l 1.51471,1.522059 q 0.19853,0.19853 0.5,0.19853 0.29412,0 0.5,-0.191177 l 1.08088,-1.073529 q 0.20589,-0.205883 0.20589,-0.492648 z M 6.41912,4.639706 q 0,-0.294118 -0.20588,-0.5 L 4.69853,2.617647 q -0.20588,-0.205882 -0.5,-0.205882 -0.28677,0 -0.5,0.198529 L 2.61765,3.683823 q -0.20589,0.205883 -0.20589,0.492648 0,0.294117 0.20589,0.499999 l 1.52941,1.529412 q 0.19853,0.19853 0.5,0.19853 0.30882,0 0.52941,-0.227942 Q 5.15437,6.15441 5.03676,6.040441 4.91912,5.92647 4.87868,5.882353 4.83828,5.838233 4.76838,5.742647 q -0.0698,-0.09559 -0.0956,-0.1875 -0.0257,-0.09191 -0.0257,-0.202206 0,-0.294117 0.20588,-0.5 0.20588,-0.205882 0.5,-0.205882 0.1103,0 0.20221,0.02573 0.0919,0.02573 0.1875,0.09559 0.0956,0.06985 0.1397,0.110294 0.0441,0.04044 0.15809,0.158089 Q 6.15443,5.154409 6.17649,5.176467 6.41914,4.948526 6.41914,4.639703 z M 13,9.823529 q 0,0.882353 -0.625,1.492647 l -1.08088,1.07353 Q 10.68382,13 9.80147,13 q -0.88971,0 -1.5,-0.625 L 6.78676,10.852941 Q 6.17647,10.242647 6.17647,9.360294 q 0,-0.904412 0.64706,-1.536764 L 6.17647,7.176471 Q 5.54412,7.82353 4.64706,7.82353 q -0.88235,0 -1.5,-0.617648 L 1.617647,5.676471 Q 1,5.058824 1,4.176471 1,3.294118 1.625,2.683824 L 2.70588,1.610294 Q 3.31618,1 4.19853,1 q 0.88971,0 1.5,0.625 l 1.51471,1.522059 q 0.61029,0.610294 0.61029,1.492647 0,0.904412 -0.64706,1.536764 L 7.82353,6.823529 Q 8.45588,6.17647 9.35294,6.17647 q 0.88235,0 1.5,0.617648 l 1.52941,1.529411 Q 13,8.941176 13,9.823529 z"/></svg>
+          </a></h3>
+
+<ul>
+  <li>
+    <p id="include-words-to-avoid-ambiguity"><strong>Include all the words needed to avoid ambiguity</strong> for a person
+reading code where the name is used.</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>For example, consider a method that removes the element at a
+given position within a collection.</p>
+
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">extension</span> <span class="kt">List</span> <span class="p">{</span>
+  <span class="kd">public</span> <span class="k">mutating</span> <span class="kd">func</span> <span class="nf">remove</span><span class="p">(</span><span class="n">at</span> <span class="nv">position</span><span class="p">:</span> <span class="kt">Index</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Element</span>
+<span class="p">}</span>
+<span class="n">employees</span><span class="o">.</span><span class="nf">remove</span><span class="p">(</span><span class="nv">at</span><span class="p">:</span> <span class="n">x</span><span class="p">)</span>
+</code></pre></div>      </div>
+
+      <p>If we were to omit the word <code class="language-plaintext highlighter-rouge">at</code> from the method signature, it could
+imply to the reader that the method searches for and removes an
+element equal to <code class="language-plaintext highlighter-rouge">x</code>, rather than using <code class="language-plaintext highlighter-rouge">x</code> to indicate the
+position of the element to remove.</p>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">employees</span><span class="o">.</span><span class="nf">remove</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="c1">// unclear: are we removing x?</span>
+</code></pre></div>      </div>
+
+    </div>
+  </li>
+  <li>
+    <p id="omit-needless-words"><strong>Omit needless words.</strong> Every word in a name should convey salient
+information at the use site.</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>More words may be needed to clarify intent or disambiguate
+meaning, but those that are redundant with information the reader
+already possesses should be omitted. In particular, omit words that
+<em>merely repeat</em> type information.</p>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">public</span> <span class="k">mutating</span> <span class="kd">func</span> <span class="nf">removeElement</span><span class="p">(</span><span class="n">_</span> <span class="nv">member</span><span class="p">:</span> <span class="kt">Element</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Element</span><span class="p">?</span>
+
+<span class="n">allViews</span><span class="o">.</span><span class="nf">removeElement</span><span class="p">(</span><span class="n">cancelButton</span><span class="p">)</span>
+</code></pre></div>      </div>
+
+      <p>In this case, the word <code class="language-plaintext highlighter-rouge">Element</code> adds nothing salient at the call
+site. This API would be better:</p>
+
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">public</span> <span class="k">mutating</span> <span class="kd">func</span> <span class="nf">remove</span><span class="p">(</span><span class="n">_</span> <span class="nv">member</span><span class="p">:</span> <span class="kt">Element</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Element</span><span class="p">?</span>
+
+<span class="n">allViews</span><span class="o">.</span><span class="nf">remove</span><span class="p">(</span><span class="n">cancelButton</span><span class="p">)</span> <span class="c1">// clearer</span>
+</code></pre></div>      </div>
+
+      <p>Occasionally, repeating type information is necessary to avoid
+ambiguity, but in general it is better to use a word that
+describes a parameter’s <em>role</em> rather than its type. See the next
+item for details.</p>
+    </div>
+  </li>
+  <li>
+    <p id="name-according-to-roles"><strong>Name variables, parameters, and associated types according to
+their roles,</strong> rather than their type constraints.</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">var</span> <span class="o">**</span><span class="n">string</span><span class="o">**</span> <span class="o">=</span> <span class="s">"Hello"</span>
+<span class="kd">protocol</span> <span class="kt">ViewController</span> <span class="p">{</span>
+  <span class="kd">associatedtype</span> <span class="o">**</span><span class="kt">View</span><span class="o">**</span><span class="k">Type</span> <span class="p">:</span> <span class="kt">View</span>
+<span class="p">}</span>
+<span class="kd">class</span> <span class="kt">ProductionLine</span> <span class="p">{</span>
+  <span class="kd">func</span> <span class="nf">restock</span><span class="p">(</span><span class="n">from</span> <span class="o">**</span><span class="n">widgetFactory</span><span class="o">**</span><span class="p">:</span> <span class="kt">WidgetFactory</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>      </div>
+
+      <p>Repurposing a type name in this way fails to optimize clarity and
+expressivity. Instead, strive to choose a name that expresses the
+entity’s <em>role</em>.</p>
+
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">var</span> <span class="o">**</span><span class="n">greeting</span><span class="o">**</span> <span class="o">=</span> <span class="s">"Hello"</span>
+<span class="kd">protocol</span> <span class="kt">ViewController</span> <span class="p">{</span>
+  <span class="kd">associatedtype</span> <span class="o">**</span><span class="kt">ContentView</span><span class="o">**</span> <span class="p">:</span> <span class="kt">View</span>
+<span class="p">}</span>
+<span class="kd">class</span> <span class="kt">ProductionLine</span> <span class="p">{</span>
+  <span class="kd">func</span> <span class="nf">restock</span><span class="p">(</span><span class="n">from</span> <span class="o">**</span><span class="n">supplier</span><span class="o">**</span><span class="p">:</span> <span class="kt">WidgetFactory</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>      </div>
+
+      <p>If an associated type is so tightly bound to its protocol constraint
+that the protocol name <em>is</em> the role, avoid collision by appending
+<code class="language-plaintext highlighter-rouge">Protocol</code> to the protocol name:</p>
+
+      <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">protocol</span> <span class="kt">Sequence</span> <span class="p">{</span>
+  <span class="kd">associatedtype</span> <span class="kt">Iterator</span> <span class="p">:</span> <span class="kt">Iterator</span><span class="o">**</span><span class="kt">Protocol</span><span class="o">**</span>
+<span class="p">}</span>
+<span class="kd">protocol</span> <span class="kt">Iterator</span><span class="o">**</span><span class="kt">Protocol</span><span class="o">**</span> <span class="p">{</span> <span class="o">...</span> <span class="p">}</span>
+</code></pre></div>      </div>
+    </div>
+  </li>
+  <li>
+    <p id="weak-type-information"><strong>Compensate for weak type information</strong> to clarify a parameter’s role.</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>Especially when a parameter type is <code class="language-plaintext highlighter-rouge">NSObject</code>, <code class="language-plaintext highlighter-rouge">Any</code>, <code class="language-plaintext highlighter-rouge">AnyObject</code>,
+or a fundamental type such as <code class="language-plaintext highlighter-rouge">Int</code> or <code class="language-plaintext highlighter-rouge">String</code>, type information and
+context at the point of use may not fully convey intent. In this
+example, the declaration may be clear, but the use site is vague.</p>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">func</span> <span class="nf">add</span><span class="p">(</span><span class="n">_</span> <span class="nv">observer</span><span class="p">:</span> <span class="kt">NSObject</span><span class="p">,</span> <span class="k">for</span> <span class="nv">keyPath</span><span class="p">:</span> <span class="kt">String</span><span class="p">)</span>
+
+<span class="n">grid</span><span class="o">.</span><span class="nf">add</span><span class="p">(</span><span class="k">self</span><span class="p">,</span> <span class="nv">for</span><span class="p">:</span> <span class="n">graphics</span><span class="p">)</span> <span class="c1">// vague</span>
+</code></pre></div>      </div>
+
+      <p>To restore clarity, <strong>precede each weakly typed parameter with a
+noun describing its role</strong>:</p>
+
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">func</span> <span class="n">add</span><span class="o">**</span><span class="kt">Observer</span><span class="o">**</span><span class="p">(</span><span class="n">_</span> <span class="nv">observer</span><span class="p">:</span> <span class="kt">NSObject</span><span class="p">,</span> <span class="k">for</span><span class="o">**</span><span class="kt">KeyPath</span><span class="o">**</span> <span class="nv">path</span><span class="p">:</span> <span class="kt">String</span><span class="p">)</span>
+<span class="n">grid</span><span class="o">.</span><span class="nf">addObserver</span><span class="p">(</span><span class="k">self</span><span class="p">,</span> <span class="nv">forKeyPath</span><span class="p">:</span> <span class="n">graphics</span><span class="p">)</span> <span class="c1">// clear</span>
+</code></pre></div>      </div>
+    </div>
+  </li>
+</ul>
+
+<h3 id="strive-for-fluent-usage" class="header-with-anchor">Strive for Fluent Usage <a title="Permalink for Strive for Fluent Usage section" href="#strive-for-fluent-usage">
+            <?xml version="1.0" encoding="utf-8"?> <svg width="18px" height="18px" viewBox="0 0 14 14" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="m 11.58824,9.823529 q 0,-0.294117 -0.20589,-0.499999 L 9.85294,7.794118 q -0.20588,-0.205883 -0.5,-0.205883 -0.30882,0 -0.52941,0.235295 0.0221,0.02206 0.13971,0.136029 0.11764,0.113971 0.15808,0.158088 0.0404,0.04412 0.1103,0.139706 0.0698,0.09559 0.0956,0.1875 0.0257,0.09191 0.0257,0.202206 0,0.294117 -0.20588,0.5 -0.20588,0.205882 -0.5,0.205882 -0.1103,0 -0.20221,-0.02573 Q 8.35293,9.301471 8.25733,9.231621 8.16173,9.161771 8.11763,9.121327 8.07353,9.080887 7.95954,8.963238 7.84557,8.845591 7.82351,8.823533 7.58086,9.051474 7.58086,9.360297 q 0,0.294118 0.20588,0.5 l 1.51471,1.522059 q 0.19853,0.19853 0.5,0.19853 0.29412,0 0.5,-0.191177 l 1.08088,-1.073529 q 0.20589,-0.205883 0.20589,-0.492648 z M 6.41912,4.639706 q 0,-0.294118 -0.20588,-0.5 L 4.69853,2.617647 q -0.20588,-0.205882 -0.5,-0.205882 -0.28677,0 -0.5,0.198529 L 2.61765,3.683823 q -0.20589,0.205883 -0.20589,0.492648 0,0.294117 0.20589,0.499999 l 1.52941,1.529412 q 0.19853,0.19853 0.5,0.19853 0.30882,0 0.52941,-0.227942 Q 5.15437,6.15441 5.03676,6.040441 4.91912,5.92647 4.87868,5.882353 4.83828,5.838233 4.76838,5.742647 q -0.0698,-0.09559 -0.0956,-0.1875 -0.0257,-0.09191 -0.0257,-0.202206 0,-0.294117 0.20588,-0.5 0.20588,-0.205882 0.5,-0.205882 0.1103,0 0.20221,0.02573 0.0919,0.02573 0.1875,0.09559 0.0956,0.06985 0.1397,0.110294 0.0441,0.04044 0.15809,0.158089 Q 6.15443,5.154409 6.17649,5.176467 6.41914,4.948526 6.41914,4.639703 z M 13,9.823529 q 0,0.882353 -0.625,1.492647 l -1.08088,1.07353 Q 10.68382,13 9.80147,13 q -0.88971,0 -1.5,-0.625 L 6.78676,10.852941 Q 6.17647,10.242647 6.17647,9.360294 q 0,-0.904412 0.64706,-1.536764 L 6.17647,7.176471 Q 5.54412,7.82353 4.64706,7.82353 q -0.88235,0 -1.5,-0.617648 L 1.617647,5.676471 Q 1,5.058824 1,4.176471 1,3.294118 1.625,2.683824 L 2.70588,1.610294 Q 3.31618,1 4.19853,1 q 0.88971,0 1.5,0.625 l 1.51471,1.522059 q 0.61029,0.610294 0.61029,1.492647 0,0.904412 -0.64706,1.536764 L 7.82353,6.823529 Q 8.45588,6.17647 9.35294,6.17647 q 0.88235,0 1.5,0.617648 l 1.52941,1.529411 Q 13,8.941176 13,9.823529 z"/></svg>
+          </a></h3>
+
+<ul>
+  <li>
+    <p id="methods-and-functions-read-as-phrases"><strong>Prefer method and function names that make use sites form
+grammatical English phrases.</strong></p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">x</span><span class="o">.</span><span class="nf">insert</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="nv">at</span><span class="p">:</span> <span class="n">z</span><span class="p">)</span>          <span class="o">&lt;</span><span class="n">span</span> <span class="kd">class</span><span class="o">=</span><span class="s">"commentary"</span><span class="o">&gt;</span><span class="err">“</span><span class="n">x</span><span class="p">,</span> <span class="n">insert</span> <span class="n">y</span> <span class="n">at</span> <span class="n">z</span><span class="err">”</span><span class="o">&lt;/</span><span class="n">span</span><span class="o">&gt;</span>
+<span class="n">x</span><span class="o">.</span><span class="nf">subviews</span><span class="p">(</span><span class="nv">havingColor</span><span class="p">:</span> <span class="n">y</span><span class="p">)</span>  <span class="o">&lt;</span><span class="n">span</span> <span class="kd">class</span><span class="o">=</span><span class="s">"commentary"</span><span class="o">&gt;</span><span class="err">“</span><span class="n">x</span><span class="err">'</span><span class="n">s</span> <span class="n">subviews</span> <span class="n">having</span> <span class="n">color</span> <span class="n">y</span><span class="err">”</span><span class="o">&lt;/</span><span class="n">span</span><span class="o">&gt;</span>
+<span class="n">x</span><span class="o">.</span><span class="nf">capitalizingNouns</span><span class="p">()</span>       <span class="o">&lt;</span><span class="n">span</span> <span class="kd">class</span><span class="o">=</span><span class="s">"commentary"</span><span class="o">&gt;</span><span class="err">“</span><span class="n">x</span><span class="p">,</span> <span class="n">capitalizing</span> <span class="n">nouns</span><span class="err">”</span><span class="o">&lt;/</span><span class="n">span</span><span class="o">&gt;</span>
+</code></pre></div>      </div>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">x</span><span class="o">.</span><span class="nf">insert</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="nv">position</span><span class="p">:</span> <span class="n">z</span><span class="p">)</span>
+<span class="n">x</span><span class="o">.</span><span class="nf">subviews</span><span class="p">(</span><span class="nv">color</span><span class="p">:</span> <span class="n">y</span><span class="p">)</span>
+<span class="n">x</span><span class="o">.</span><span class="nf">nounCapitalize</span><span class="p">()</span>
+</code></pre></div>      </div>
+
+      <p>It is acceptable for fluency to degrade after the first argument or
+two when those arguments are not central to the call’s meaning:</p>
+
+      <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kt">AudioUnit</span><span class="o">.</span><span class="nf">instantiate</span><span class="p">(</span>
+  <span class="nv">with</span><span class="p">:</span> <span class="n">description</span><span class="p">,</span>
+  <span class="o">**</span><span class="nv">options</span><span class="p">:</span> <span class="p">[</span><span class="o">.</span><span class="n">inProcess</span><span class="p">],</span> <span class="nv">completionHandler</span><span class="p">:</span> <span class="n">stopProgressBar</span><span class="o">**</span><span class="p">)</span>
+</code></pre></div>      </div>
+    </div>
+  </li>
+  <li>
+    <p id="begin-factory-name-with-make"><strong>Begin names of factory methods with “<code class="language-plaintext highlighter-rouge">make</code>”,</strong>
+e.g. <code class="language-plaintext highlighter-rouge">x.makeIterator()</code>.</p>
+  </li>
+  <li>
+    <p id="init-factory-phrase-ends-with-basename">The first argument to <strong>initializer and
+<a href="https://en.wikipedia.org/wiki/Factory_method_pattern">factory methods</a> calls</strong>
+should not form a phrase starting with the base name,
+e.g. <code class="language-plaintext highlighter-rouge">x.makeWidget(cogCount: 47)</code></p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>For example, the first arguments to these calls do not read as part of the same
+phrase as the base name:</p>
+
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">let</span> <span class="nv">foreground</span> <span class="o">=</span> <span class="o">**</span><span class="kt">Color</span><span class="o">**</span><span class="p">(</span><span class="nv">red</span><span class="p">:</span> <span class="mi">32</span><span class="p">,</span> <span class="nv">green</span><span class="p">:</span> <span class="mi">64</span><span class="p">,</span> <span class="nv">blue</span><span class="p">:</span> <span class="mi">128</span><span class="p">)</span>
+<span class="k">let</span> <span class="nv">newPart</span> <span class="o">=</span> <span class="o">**</span><span class="n">factory</span><span class="o">.</span><span class="n">makeWidget</span><span class="o">**</span><span class="p">(</span><span class="nv">gears</span><span class="p">:</span> <span class="mi">42</span><span class="p">,</span> <span class="nv">spindles</span><span class="p">:</span> <span class="mi">14</span><span class="p">)</span>
+<span class="k">let</span> <span class="nv">ref</span> <span class="o">=</span> <span class="o">**</span><span class="kt">Link</span><span class="o">**</span><span class="p">(</span><span class="nv">target</span><span class="p">:</span> <span class="n">destination</span><span class="p">)</span>
+</code></pre></div>      </div>
+
+      <p>In the following, the API author has tried to create grammatical
+continuity with the first argument.</p>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">let</span> <span class="nv">foreground</span> <span class="o">=</span> <span class="o">**</span><span class="kt">Color</span><span class="p">(</span><span class="nv">havingRGBValuesRed</span><span class="p">:</span> <span class="mi">32</span><span class="p">,</span> <span class="nv">green</span><span class="p">:</span> <span class="mi">64</span><span class="p">,</span> <span class="nv">andBlue</span><span class="p">:</span> <span class="mi">128</span><span class="p">)</span><span class="o">**</span>
+<span class="k">let</span> <span class="nv">newPart</span> <span class="o">=</span> <span class="o">**</span><span class="n">factory</span><span class="o">.</span><span class="nf">makeWidget</span><span class="p">(</span><span class="nv">havingGearCount</span><span class="p">:</span> <span class="mi">42</span><span class="p">,</span> <span class="nv">andSpindleCount</span><span class="p">:</span> <span class="mi">14</span><span class="p">)</span><span class="o">**</span>
+<span class="k">let</span> <span class="nv">ref</span> <span class="o">=</span> <span class="o">**</span><span class="kt">Link</span><span class="p">(</span><span class="nv">to</span><span class="p">:</span> <span class="n">destination</span><span class="p">)</span><span class="o">**</span>
+</code></pre></div>      </div>
+
+      <p>In practice, this guideline along with those for
+<a href="#argument-labels">argument labels</a> means the first argument will
+have a label unless the call is performing a
+<a href="#type-conversion">value preserving type conversion</a>.</p>
+
+      <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">let</span> <span class="nv">rgbForeground</span> <span class="o">=</span> <span class="kt">RGBColor</span><span class="p">(</span><span class="n">cmykForeground</span><span class="p">)</span>
+</code></pre></div>      </div>
+    </div>
+  </li>
+  <li>
+    <p id="name-according-to-side-effects"><strong>Name functions and methods according to their side-effects</strong></p>
+
+    <ul>
+      <li>
+        <p>Those without side-effects should read as noun phrases,
+e.g. <code class="language-plaintext highlighter-rouge">x.distance(to: y)</code>, <code class="language-plaintext highlighter-rouge">i.successor()</code>.</p>
+      </li>
+      <li>
+        <p>Those with side-effects should read as imperative verb phrases,
+e.g., <code class="language-plaintext highlighter-rouge">print(x)</code>, <code class="language-plaintext highlighter-rouge">x.sort()</code>, <code class="language-plaintext highlighter-rouge">x.append(y)</code>.</p>
+      </li>
+      <li>
+        <p><strong>Name Mutating/nonmutating method pairs</strong> consistently.
+A mutating method will often have a nonmutating variant with
+similar semantics, but that returns a new value rather than
+updating an instance in-place.</p>
+
+        <ul>
+          <li>
+            <p>When the operation is <strong>naturally described by a verb</strong>, use the
+verb’s imperative for the mutating method and apply the “ed” or
+“ing” suffix to name its nonmutating counterpart.</p>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Mutating</th>
+                  <th>Nonmutating</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code class="language-plaintext highlighter-rouge">x.sort()</code></td>
+                  <td><code class="language-plaintext highlighter-rouge">z = x.sorted()</code></td>
+                </tr>
+                <tr>
+                  <td><code class="language-plaintext highlighter-rouge">x.append(y)</code></td>
+                  <td><code class="language-plaintext highlighter-rouge">z = x.appending(y)</code></td>
+                </tr>
+              </tbody>
+            </table>
+
+<input type="checkbox" class="detail">
+            <div class="more">
+
+              <ul>
+                <li>
+                  <p>Prefer to name the nonmutating variant using the verb’s past
+<a href="https://en.wikipedia.org/wiki/Participle">participle</a> (usually
+appending “ed”):</p>
+
+                  <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">/// Reverses `self` in-place.</span>
+<span class="k">mutating</span> <span class="kd">func</span> <span class="nf">reverse</span><span class="p">()</span>
+
+<span class="c1">/// Returns a reversed copy of `self`.</span>
+<span class="kd">func</span> <span class="n">revers</span><span class="o">**</span><span class="n">ed</span><span class="o">**</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="k">Self</span>
+<span class="o">...</span>
+<span class="n">x</span><span class="o">.</span><span class="nf">reverse</span><span class="p">()</span>
+<span class="k">let</span> <span class="nv">y</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="nf">reversed</span><span class="p">()</span>
+</code></pre></div>                  </div>
+                </li>
+                <li>
+                  <p>When adding “ed” is not grammatical because the verb has a direct
+object, name the nonmutating variant using the verb’s present
+<a href="https://en.wikipedia.org/wiki/Participle">participle</a>, by
+appending “ing.”</p>
+
+                  <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">/// Strips all the newlines from `self`</span>
+<span class="k">mutating</span> <span class="kd">func</span> <span class="nf">stripNewlines</span><span class="p">()</span>
+
+<span class="c1">/// Returns a copy of `self` with all the newlines stripped.</span>
+<span class="kd">func</span> <span class="n">strip</span><span class="o">**</span><span class="n">ping</span><span class="o">**</span><span class="kt">Newlines</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kt">String</span>
+<span class="o">...</span>
+<span class="n">s</span><span class="o">.</span><span class="nf">stripNewlines</span><span class="p">()</span>
+<span class="k">let</span> <span class="nv">oneLine</span> <span class="o">=</span> <span class="n">t</span><span class="o">.</span><span class="nf">strippingNewlines</span><span class="p">()</span>
+</code></pre></div>                  </div>
+                </li>
+              </ul>
+
+            </div>
+          </li>
+          <li>
+            <p>When the operation is <strong>naturally described by a noun</strong>, use the
+noun for the nonmutating method and apply the “form” prefix to
+name its mutating counterpart.</p>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Nonmutating</th>
+                  <th>Mutating</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code class="language-plaintext highlighter-rouge">x = y.union(z)</code></td>
+                  <td><code class="language-plaintext highlighter-rouge">y.formUnion(z)</code></td>
+                </tr>
+                <tr>
+                  <td><code class="language-plaintext highlighter-rouge">j = c.successor(i)</code></td>
+                  <td><code class="language-plaintext highlighter-rouge">c.formSuccessor(&amp;i)</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+  <li>
+    <p id="boolean-assertions"><strong>Uses of Boolean methods and properties should read as assertions
+about the receiver</strong> when the use is nonmutating, e.g. <code class="language-plaintext highlighter-rouge">x.isEmpty</code>,
+<code class="language-plaintext highlighter-rouge">line1.intersects(line2)</code>.</p>
+  </li>
+  <li>
+    <p id="protocols-describing-what-is-should-read-as-nouns"><strong>Protocols that describe <em>what something is</em> should read as
+nouns</strong> (e.g. <code class="language-plaintext highlighter-rouge">Collection</code>).</p>
+  </li>
+  <li>
+    <p id="protocols-describing-capability-should-use-suffixes"><strong>Protocols that describe a <em>capability</em>
+should be named using the suffixes <code class="language-plaintext highlighter-rouge">able</code>, <code class="language-plaintext highlighter-rouge">ible</code>, or <code class="language-plaintext highlighter-rouge">ing</code></strong>
+(e.g. <code class="language-plaintext highlighter-rouge">Equatable</code>, <code class="language-plaintext highlighter-rouge">ProgressReporting</code>).</p>
+  </li>
+  <li>
+    <p id="name-of-others-should-read-as-nouns">The names of other <strong>types, properties, variables, and constants
+should read as nouns.</strong></p>
+  </li>
+</ul>
+
+<h3 id="use-terminology-well" class="header-with-anchor">Use Terminology Well <a title="Permalink for Use Terminology Well section" href="#use-terminology-well">
+            <?xml version="1.0" encoding="utf-8"?> <svg width="18px" height="18px" viewBox="0 0 14 14" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="m 11.58824,9.823529 q 0,-0.294117 -0.20589,-0.499999 L 9.85294,7.794118 q -0.20588,-0.205883 -0.5,-0.205883 -0.30882,0 -0.52941,0.235295 0.0221,0.02206 0.13971,0.136029 0.11764,0.113971 0.15808,0.158088 0.0404,0.04412 0.1103,0.139706 0.0698,0.09559 0.0956,0.1875 0.0257,0.09191 0.0257,0.202206 0,0.294117 -0.20588,0.5 -0.20588,0.205882 -0.5,0.205882 -0.1103,0 -0.20221,-0.02573 Q 8.35293,9.301471 8.25733,9.231621 8.16173,9.161771 8.11763,9.121327 8.07353,9.080887 7.95954,8.963238 7.84557,8.845591 7.82351,8.823533 7.58086,9.051474 7.58086,9.360297 q 0,0.294118 0.20588,0.5 l 1.51471,1.522059 q 0.19853,0.19853 0.5,0.19853 0.29412,0 0.5,-0.191177 l 1.08088,-1.073529 q 0.20589,-0.205883 0.20589,-0.492648 z M 6.41912,4.639706 q 0,-0.294118 -0.20588,-0.5 L 4.69853,2.617647 q -0.20588,-0.205882 -0.5,-0.205882 -0.28677,0 -0.5,0.198529 L 2.61765,3.683823 q -0.20589,0.205883 -0.20589,0.492648 0,0.294117 0.20589,0.499999 l 1.52941,1.529412 q 0.19853,0.19853 0.5,0.19853 0.30882,0 0.52941,-0.227942 Q 5.15437,6.15441 5.03676,6.040441 4.91912,5.92647 4.87868,5.882353 4.83828,5.838233 4.76838,5.742647 q -0.0698,-0.09559 -0.0956,-0.1875 -0.0257,-0.09191 -0.0257,-0.202206 0,-0.294117 0.20588,-0.5 0.20588,-0.205882 0.5,-0.205882 0.1103,0 0.20221,0.02573 0.0919,0.02573 0.1875,0.09559 0.0956,0.06985 0.1397,0.110294 0.0441,0.04044 0.15809,0.158089 Q 6.15443,5.154409 6.17649,5.176467 6.41914,4.948526 6.41914,4.639703 z M 13,9.823529 q 0,0.882353 -0.625,1.492647 l -1.08088,1.07353 Q 10.68382,13 9.80147,13 q -0.88971,0 -1.5,-0.625 L 6.78676,10.852941 Q 6.17647,10.242647 6.17647,9.360294 q 0,-0.904412 0.64706,-1.536764 L 6.17647,7.176471 Q 5.54412,7.82353 4.64706,7.82353 q -0.88235,0 -1.5,-0.617648 L 1.617647,5.676471 Q 1,5.058824 1,4.176471 1,3.294118 1.625,2.683824 L 2.70588,1.610294 Q 3.31618,1 4.19853,1 q 0.88971,0 1.5,0.625 l 1.51471,1.522059 q 0.61029,0.610294 0.61029,1.492647 0,0.904412 -0.64706,1.536764 L 7.82353,6.823529 Q 8.45588,6.17647 9.35294,6.17647 q 0.88235,0 1.5,0.617648 l 1.52941,1.529411 Q 13,8.941176 13,9.823529 z"/></svg>
+          </a></h3>
+
+<dl>
+  <dt><strong>Term of Art</strong></dt>
+  <dd><em>noun</em> - a word or phrase that has a precise, specialized meaning
+within a particular field or profession.</dd>
+</dl>
+
+<ul>
+  <li>
+    <p id="avoid-obscure-terms"><strong>Avoid obscure terms</strong> if a more common word conveys meaning just
+as well.  Don’t say “epidermis” if “skin” will serve your purpose.
+Terms of art are an essential communication tool, but should only be
+used to capture crucial meaning that would otherwise be lost.</p>
+  </li>
+  <li>
+    <p id="stick-to-established-meaning"><strong>Stick to the established meaning</strong> if you do use a term of art.</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>The only reason to use a technical term rather than a more common
+word is that it <em>precisely</em> expresses something that would
+otherwise be ambiguous or unclear.  Therefore, an API should use
+the term strictly in accordance with its accepted meaning.</p>
+
+      <ul>
+        <li>
+          <p id="do-not-surprise-an-expert"><strong>Don’t surprise an expert</strong>: anyone already familiar with the term
+will be surprised and probably angered if we appear to have
+invented a new meaning for it.</p>
+        </li>
+        <li>
+          <p id="do-not-confuse-a-beginner"><strong>Don’t confuse a beginner</strong>: anyone trying to learn the term is
+likely to do a web search and find its traditional meaning.</p>
+        </li>
+      </ul>
+    </div>
+  </li>
+  <li>
+    <p id="avoid-abbreviations"><strong>Avoid abbreviations.</strong> Abbreviations, especially non-standard
+ones, are effectively terms-of-art, because understanding depends on
+correctly translating them into their non-abbreviated forms.</p>
+
+    <blockquote>
+      <p>The intended meaning for any abbreviation you use should be
+easily found by a web search.</p>
+    </blockquote>
+  </li>
+  <li>
+    <p id="embrace-precedent"><strong>Embrace precedent.</strong> Don’t optimize terms for the total beginner
+at the expense of conformance to existing culture.</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>It is better to name a contiguous data structure <code class="language-plaintext highlighter-rouge">Array</code> than to
+use a simplified term such as <code class="language-plaintext highlighter-rouge">List</code>, even though a beginner
+might grasp the meaning of <code class="language-plaintext highlighter-rouge">List</code> more easily.  Arrays are
+fundamental in modern computing, so every programmer knows—or
+will soon learn—what an array is.  Use a term that most
+programmers are familiar with, and their web searches and
+questions will be rewarded.</p>
+
+      <p>Within a particular programming <em>domain</em>, such as mathematics, a
+widely precedented term such as <code class="language-plaintext highlighter-rouge">sin(x)</code> is preferable to an
+explanatory phrase such as
+<code class="language-plaintext highlighter-rouge">verticalPositionOnUnitCircleAtOriginOfEndOfRadiusWithAngle(x)</code>.
+Note that in this case, precedent outweighs the guideline to
+avoid abbreviations: although the complete word is <code class="language-plaintext highlighter-rouge">sine</code>,
+“sin(<em>x</em>)” has been in common use among programmers for decades,
+and among mathematicians for centuries.</p>
+    </div>
+  </li>
+</ul>
+
+<h2 id="conventions" class="header-with-anchor">Conventions <a title="Permalink for Conventions section" href="#conventions">
+            <?xml version="1.0" encoding="utf-8"?> <svg width="18px" height="18px" viewBox="0 0 14 14" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="m 11.58824,9.823529 q 0,-0.294117 -0.20589,-0.499999 L 9.85294,7.794118 q -0.20588,-0.205883 -0.5,-0.205883 -0.30882,0 -0.52941,0.235295 0.0221,0.02206 0.13971,0.136029 0.11764,0.113971 0.15808,0.158088 0.0404,0.04412 0.1103,0.139706 0.0698,0.09559 0.0956,0.1875 0.0257,0.09191 0.0257,0.202206 0,0.294117 -0.20588,0.5 -0.20588,0.205882 -0.5,0.205882 -0.1103,0 -0.20221,-0.02573 Q 8.35293,9.301471 8.25733,9.231621 8.16173,9.161771 8.11763,9.121327 8.07353,9.080887 7.95954,8.963238 7.84557,8.845591 7.82351,8.823533 7.58086,9.051474 7.58086,9.360297 q 0,0.294118 0.20588,0.5 l 1.51471,1.522059 q 0.19853,0.19853 0.5,0.19853 0.29412,0 0.5,-0.191177 l 1.08088,-1.073529 q 0.20589,-0.205883 0.20589,-0.492648 z M 6.41912,4.639706 q 0,-0.294118 -0.20588,-0.5 L 4.69853,2.617647 q -0.20588,-0.205882 -0.5,-0.205882 -0.28677,0 -0.5,0.198529 L 2.61765,3.683823 q -0.20589,0.205883 -0.20589,0.492648 0,0.294117 0.20589,0.499999 l 1.52941,1.529412 q 0.19853,0.19853 0.5,0.19853 0.30882,0 0.52941,-0.227942 Q 5.15437,6.15441 5.03676,6.040441 4.91912,5.92647 4.87868,5.882353 4.83828,5.838233 4.76838,5.742647 q -0.0698,-0.09559 -0.0956,-0.1875 -0.0257,-0.09191 -0.0257,-0.202206 0,-0.294117 0.20588,-0.5 0.20588,-0.205882 0.5,-0.205882 0.1103,0 0.20221,0.02573 0.0919,0.02573 0.1875,0.09559 0.0956,0.06985 0.1397,0.110294 0.0441,0.04044 0.15809,0.158089 Q 6.15443,5.154409 6.17649,5.176467 6.41914,4.948526 6.41914,4.639703 z M 13,9.823529 q 0,0.882353 -0.625,1.492647 l -1.08088,1.07353 Q 10.68382,13 9.80147,13 q -0.88971,0 -1.5,-0.625 L 6.78676,10.852941 Q 6.17647,10.242647 6.17647,9.360294 q 0,-0.904412 0.64706,-1.536764 L 6.17647,7.176471 Q 5.54412,7.82353 4.64706,7.82353 q -0.88235,0 -1.5,-0.617648 L 1.617647,5.676471 Q 1,5.058824 1,4.176471 1,3.294118 1.625,2.683824 L 2.70588,1.610294 Q 3.31618,1 4.19853,1 q 0.88971,0 1.5,0.625 l 1.51471,1.522059 q 0.61029,0.610294 0.61029,1.492647 0,0.904412 -0.64706,1.536764 L 7.82353,6.823529 Q 8.45588,6.17647 9.35294,6.17647 q 0.88235,0 1.5,0.617648 l 1.52941,1.529411 Q 13,8.941176 13,9.823529 z"/></svg>
+          </a></h2>
+
+<h3 id="general-conventions" class="header-with-anchor">General Conventions <a title="Permalink for General Conventions section" href="#general-conventions">
+            <?xml version="1.0" encoding="utf-8"?> <svg width="18px" height="18px" viewBox="0 0 14 14" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="m 11.58824,9.823529 q 0,-0.294117 -0.20589,-0.499999 L 9.85294,7.794118 q -0.20588,-0.205883 -0.5,-0.205883 -0.30882,0 -0.52941,0.235295 0.0221,0.02206 0.13971,0.136029 0.11764,0.113971 0.15808,0.158088 0.0404,0.04412 0.1103,0.139706 0.0698,0.09559 0.0956,0.1875 0.0257,0.09191 0.0257,0.202206 0,0.294117 -0.20588,0.5 -0.20588,0.205882 -0.5,0.205882 -0.1103,0 -0.20221,-0.02573 Q 8.35293,9.301471 8.25733,9.231621 8.16173,9.161771 8.11763,9.121327 8.07353,9.080887 7.95954,8.963238 7.84557,8.845591 7.82351,8.823533 7.58086,9.051474 7.58086,9.360297 q 0,0.294118 0.20588,0.5 l 1.51471,1.522059 q 0.19853,0.19853 0.5,0.19853 0.29412,0 0.5,-0.191177 l 1.08088,-1.073529 q 0.20589,-0.205883 0.20589,-0.492648 z M 6.41912,4.639706 q 0,-0.294118 -0.20588,-0.5 L 4.69853,2.617647 q -0.20588,-0.205882 -0.5,-0.205882 -0.28677,0 -0.5,0.198529 L 2.61765,3.683823 q -0.20589,0.205883 -0.20589,0.492648 0,0.294117 0.20589,0.499999 l 1.52941,1.529412 q 0.19853,0.19853 0.5,0.19853 0.30882,0 0.52941,-0.227942 Q 5.15437,6.15441 5.03676,6.040441 4.91912,5.92647 4.87868,5.882353 4.83828,5.838233 4.76838,5.742647 q -0.0698,-0.09559 -0.0956,-0.1875 -0.0257,-0.09191 -0.0257,-0.202206 0,-0.294117 0.20588,-0.5 0.20588,-0.205882 0.5,-0.205882 0.1103,0 0.20221,0.02573 0.0919,0.02573 0.1875,0.09559 0.0956,0.06985 0.1397,0.110294 0.0441,0.04044 0.15809,0.158089 Q 6.15443,5.154409 6.17649,5.176467 6.41914,4.948526 6.41914,4.639703 z M 13,9.823529 q 0,0.882353 -0.625,1.492647 l -1.08088,1.07353 Q 10.68382,13 9.80147,13 q -0.88971,0 -1.5,-0.625 L 6.78676,10.852941 Q 6.17647,10.242647 6.17647,9.360294 q 0,-0.904412 0.64706,-1.536764 L 6.17647,7.176471 Q 5.54412,7.82353 4.64706,7.82353 q -0.88235,0 -1.5,-0.617648 L 1.617647,5.676471 Q 1,5.058824 1,4.176471 1,3.294118 1.625,2.683824 L 2.70588,1.610294 Q 3.31618,1 4.19853,1 q 0.88971,0 1.5,0.625 l 1.51471,1.522059 q 0.61029,0.610294 0.61029,1.492647 0,0.904412 -0.64706,1.536764 L 7.82353,6.823529 Q 8.45588,6.17647 9.35294,6.17647 q 0.88235,0 1.5,0.617648 l 1.52941,1.529411 Q 13,8.941176 13,9.823529 z"/></svg>
+          </a></h3>
+
+<ul>
+  <li>
+    <p id="document-computed-property-complexity"><strong>Document the complexity of any computed property that is not
+O(1).</strong>  People often assume that property access involves no
+significant computation, because they have stored properties as a
+mental model. Be sure to alert them when that assumption may be
+violated.</p>
+  </li>
+  <li>
+    <p id="prefer-method-and-properties-to-functions"><strong>Prefer methods and properties to free functions.</strong>  Free functions
+are used only in special cases:</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+
+      <ol>
+        <li>
+          <p>When there’s no obvious <code class="language-plaintext highlighter-rouge">self</code>:</p>
+
+          <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>min(x, y, z)
+</code></pre></div>          </div>
+        </li>
+        <li>
+          <p>When the function is an unconstrained generic:</p>
+
+          <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>print(x)
+</code></pre></div>          </div>
+        </li>
+        <li>
+          <p>When function syntax is part of the established domain notation:</p>
+
+          <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>sin(x)
+</code></pre></div>          </div>
+        </li>
+      </ol>
+
+    </div>
+  </li>
+  <li>
+    <p id="follow-case-conventions"><strong>Follow case conventions.</strong> Names of types and protocols are
+<code class="language-plaintext highlighter-rouge">UpperCamelCase</code>.  Everything else is <code class="language-plaintext highlighter-rouge">lowerCamelCase</code>.</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+
+      <p><a href="https://en.wikipedia.org/wiki/Acronym">Acronyms and initialisms</a>
+that commonly appear as all upper case in American English should be
+uniformly up- or down-cased according to case conventions:</p>
+
+      <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">var</span> <span class="o">**</span><span class="n">utf8</span><span class="o">**</span><span class="kt">Bytes</span><span class="p">:</span> <span class="p">[</span><span class="o">**</span><span class="kt">UTF8</span><span class="o">**.</span><span class="kt">CodeUnit</span><span class="p">]</span>
+<span class="k">var</span> <span class="nv">isRepresentableAs</span><span class="o">**</span><span class="kt">ASCII</span><span class="o">**</span> <span class="o">=</span> <span class="kc">true</span>
+<span class="k">var</span> <span class="nv">user</span><span class="o">**</span><span class="kt">SMTP</span><span class="o">**</span><span class="kt">Server</span><span class="p">:</span> <span class="kt">Secure</span><span class="o">**</span><span class="kt">SMTP</span><span class="o">**</span><span class="kt">Server</span>
+</code></pre></div>      </div>
+
+      <p>Other acronyms should be treated as ordinary words:</p>
+
+      <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">var</span> <span class="o">**</span><span class="n">radar</span><span class="o">**</span><span class="kt">Detector</span><span class="p">:</span> <span class="o">**</span><span class="kt">Radar</span><span class="o">**</span><span class="kt">Scanner</span>
+<span class="k">var</span> <span class="nv">enjoys</span><span class="o">**</span><span class="kt">Scuba</span><span class="o">**</span><span class="kt">Diving</span> <span class="o">=</span> <span class="kc">true</span>
+</code></pre></div>      </div>
+    </div>
+  </li>
+  <li>
+    <p id="similar-methods-can-share-a-base-name"><strong>Methods can share a base name</strong> when they share the same basic
+meaning or when they operate in distinct domains.</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>For example, the following is encouraged, since the methods do essentially
+the same things:</p>
+
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">extension</span> <span class="kt">Shape</span> <span class="p">{</span>
+  <span class="c1">/// Returns `true` if `other` is within the area of `self`;</span>
+  <span class="c1">/// otherwise, `false`.</span>
+  <span class="kd">func</span> <span class="o">**</span><span class="n">contains</span><span class="o">**</span><span class="p">(</span><span class="n">_</span> <span class="nv">other</span><span class="p">:</span> <span class="o">**</span><span class="kt">Point</span><span class="o">**</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Bool</span> <span class="p">{</span> <span class="o">...</span> <span class="p">}</span>
+
+  <span class="c1">/// Returns `true` if `other` is entirely within the area of `self`;</span>
+  <span class="c1">/// otherwise, `false`.</span>
+  <span class="kd">func</span> <span class="o">**</span><span class="n">contains</span><span class="o">**</span><span class="p">(</span><span class="n">_</span> <span class="nv">other</span><span class="p">:</span> <span class="o">**</span><span class="kt">Shape</span><span class="o">**</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Bool</span> <span class="p">{</span> <span class="o">...</span> <span class="p">}</span>
+
+  <span class="c1">/// Returns `true` if `other` is within the area of `self`;</span>
+  <span class="c1">/// otherwise, `false`.</span>
+  <span class="kd">func</span> <span class="o">**</span><span class="n">contains</span><span class="o">**</span><span class="p">(</span><span class="n">_</span> <span class="nv">other</span><span class="p">:</span> <span class="o">**</span><span class="kt">LineSegment</span><span class="o">**</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Bool</span> <span class="p">{</span> <span class="o">...</span> <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>      </div>
+
+      <p>And since geometric types and collections are separate domains,
+this is also fine in the same program:</p>
+
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">extension</span> <span class="kt">Collection</span> <span class="k">where</span> <span class="kt">Element</span> <span class="p">:</span> <span class="kt">Equatable</span> <span class="p">{</span>
+  <span class="c1">/// Returns `true` if `self` contains an element equal to</span>
+  <span class="c1">/// `sought`; otherwise, `false`.</span>
+  <span class="kd">func</span> <span class="o">**</span><span class="n">contains</span><span class="o">**</span><span class="p">(</span><span class="n">_</span> <span class="nv">sought</span><span class="p">:</span> <span class="kt">Element</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Bool</span> <span class="p">{</span> <span class="o">...</span> <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>      </div>
+
+      <p>However, these <code class="language-plaintext highlighter-rouge">index</code> methods have different semantics, and should
+have been named differently:</p>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">extension</span> <span class="kt">Database</span> <span class="p">{</span>
+  <span class="c1">/// Rebuilds the database's search index</span>
+  <span class="kd">func</span> <span class="o">**</span><span class="n">index</span><span class="o">**</span><span class="p">()</span> <span class="p">{</span> <span class="o">...</span> <span class="p">}</span>
+
+  <span class="c1">/// Returns the `n`th row in the given table.</span>
+  <span class="kd">func</span> <span class="o">**</span><span class="n">index</span><span class="o">**</span><span class="p">(</span><span class="n">_</span> <span class="nv">n</span><span class="p">:</span> <span class="kt">Int</span><span class="p">,</span> <span class="nv">inTable</span><span class="p">:</span> <span class="kt">TableID</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">TableRow</span> <span class="p">{</span> <span class="o">...</span> <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>      </div>
+
+      <p>Lastly, avoid “overloading on return type” because it causes
+ambiguities in the presence of type inference.</p>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">extension</span> <span class="kt">Box</span> <span class="p">{</span>
+  <span class="c1">/// Returns the `Int` stored in `self`, if any, and</span>
+  <span class="c1">/// `nil` otherwise.</span>
+  <span class="kd">func</span> <span class="o">**</span><span class="n">value</span><span class="o">**</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kt">Int</span><span class="p">?</span> <span class="p">{</span> <span class="o">...</span> <span class="p">}</span>
+
+  <span class="c1">/// Returns the `String` stored in `self`, if any, and</span>
+  <span class="c1">/// `nil` otherwise.</span>
+  <span class="kd">func</span> <span class="o">**</span><span class="n">value</span><span class="o">**</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kt">String</span><span class="p">?</span> <span class="p">{</span> <span class="o">...</span> <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>      </div>
+
+    </div>
+  </li>
+</ul>
+
+<h3 id="parameter-names" class="header-with-anchor">Parameters <a title="Permalink for Parameters section" href="#parameter-names">
+            <?xml version="1.0" encoding="utf-8"?> <svg width="18px" height="18px" viewBox="0 0 14 14" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="m 11.58824,9.823529 q 0,-0.294117 -0.20589,-0.499999 L 9.85294,7.794118 q -0.20588,-0.205883 -0.5,-0.205883 -0.30882,0 -0.52941,0.235295 0.0221,0.02206 0.13971,0.136029 0.11764,0.113971 0.15808,0.158088 0.0404,0.04412 0.1103,0.139706 0.0698,0.09559 0.0956,0.1875 0.0257,0.09191 0.0257,0.202206 0,0.294117 -0.20588,0.5 -0.20588,0.205882 -0.5,0.205882 -0.1103,0 -0.20221,-0.02573 Q 8.35293,9.301471 8.25733,9.231621 8.16173,9.161771 8.11763,9.121327 8.07353,9.080887 7.95954,8.963238 7.84557,8.845591 7.82351,8.823533 7.58086,9.051474 7.58086,9.360297 q 0,0.294118 0.20588,0.5 l 1.51471,1.522059 q 0.19853,0.19853 0.5,0.19853 0.29412,0 0.5,-0.191177 l 1.08088,-1.073529 q 0.20589,-0.205883 0.20589,-0.492648 z M 6.41912,4.639706 q 0,-0.294118 -0.20588,-0.5 L 4.69853,2.617647 q -0.20588,-0.205882 -0.5,-0.205882 -0.28677,0 -0.5,0.198529 L 2.61765,3.683823 q -0.20589,0.205883 -0.20589,0.492648 0,0.294117 0.20589,0.499999 l 1.52941,1.529412 q 0.19853,0.19853 0.5,0.19853 0.30882,0 0.52941,-0.227942 Q 5.15437,6.15441 5.03676,6.040441 4.91912,5.92647 4.87868,5.882353 4.83828,5.838233 4.76838,5.742647 q -0.0698,-0.09559 -0.0956,-0.1875 -0.0257,-0.09191 -0.0257,-0.202206 0,-0.294117 0.20588,-0.5 0.20588,-0.205882 0.5,-0.205882 0.1103,0 0.20221,0.02573 0.0919,0.02573 0.1875,0.09559 0.0956,0.06985 0.1397,0.110294 0.0441,0.04044 0.15809,0.158089 Q 6.15443,5.154409 6.17649,5.176467 6.41914,4.948526 6.41914,4.639703 z M 13,9.823529 q 0,0.882353 -0.625,1.492647 l -1.08088,1.07353 Q 10.68382,13 9.80147,13 q -0.88971,0 -1.5,-0.625 L 6.78676,10.852941 Q 6.17647,10.242647 6.17647,9.360294 q 0,-0.904412 0.64706,-1.536764 L 6.17647,7.176471 Q 5.54412,7.82353 4.64706,7.82353 q -0.88235,0 -1.5,-0.617648 L 1.617647,5.676471 Q 1,5.058824 1,4.176471 1,3.294118 1.625,2.683824 L 2.70588,1.610294 Q 3.31618,1 4.19853,1 q 0.88971,0 1.5,0.625 l 1.51471,1.522059 q 0.61029,0.610294 0.61029,1.492647 0,0.904412 -0.64706,1.536764 L 7.82353,6.823529 Q 8.45588,6.17647 9.35294,6.17647 q 0.88235,0 1.5,0.617648 l 1.52941,1.529411 Q 13,8.941176 13,9.823529 z"/></svg>
+          </a></h3>
+
+<div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">func</span> <span class="nf">move</span><span class="p">(</span><span class="n">from</span> <span class="o">**</span><span class="n">start</span><span class="o">**</span><span class="p">:</span> <span class="kt">Point</span><span class="p">,</span> <span class="n">to</span> <span class="o">**</span><span class="n">end</span><span class="o">**</span><span class="p">:</span> <span class="kt">Point</span><span class="p">)</span>
+</code></pre></div></div>
+
+<ul>
+  <li>
+    <p id="choose-parameter-names-to-serve-doc"><strong>Choose parameter names to serve documentation</strong>. Even though
+parameter names do not appear at a function or method’s point of
+use, they play an important explanatory role.</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>Choose these names to make documentation easy to read.  For example,
+these names make documentation read naturally:</p>
+
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">/// Return an `Array` containing the elements of `self`</span>
+<span class="c1">/// that satisfy `**predicate**`.</span>
+<span class="kd">func</span> <span class="nf">filter</span><span class="p">(</span><span class="n">_</span> <span class="o">**</span><span class="n">predicate</span><span class="o">**</span><span class="p">:</span> <span class="p">(</span><span class="kt">Element</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="p">[</span><span class="kt">Generator</span><span class="o">.</span><span class="kt">Element</span><span class="p">]</span>
+
+<span class="c1">/// Replace the given `**subRange**` of elements with `**newElements**`.</span>
+<span class="k">mutating</span> <span class="kd">func</span> <span class="nf">replaceRange</span><span class="p">(</span><span class="n">_</span> <span class="o">**</span><span class="n">subRange</span><span class="o">**</span><span class="p">:</span> <span class="kt">Range</span><span class="o">&lt;</span><span class="kt">Index</span><span class="o">&gt;</span><span class="p">,</span> <span class="n">with</span> <span class="o">**</span><span class="n">newElements</span><span class="o">**</span><span class="p">:</span> <span class="p">[</span><span class="kt">E</span><span class="p">])</span>
+</code></pre></div>      </div>
+
+      <p>These, however, make the documentation awkward and ungrammatical:</p>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">/// Return an `Array` containing the elements of `self`</span>
+<span class="c1">/// that satisfy `**includedInResult**`.</span>
+<span class="kd">func</span> <span class="nf">filter</span><span class="p">(</span><span class="n">_</span> <span class="o">**</span><span class="n">includedInResult</span><span class="o">**</span><span class="p">:</span> <span class="p">(</span><span class="kt">Element</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="p">[</span><span class="kt">Generator</span><span class="o">.</span><span class="kt">Element</span><span class="p">]</span>
+
+<span class="c1">/// Replace the **range of elements indicated by `r`** with</span>
+<span class="c1">/// the contents of `**with**`.</span>
+<span class="k">mutating</span> <span class="kd">func</span> <span class="nf">replaceRange</span><span class="p">(</span><span class="n">_</span> <span class="o">**</span><span class="n">r</span><span class="o">**</span><span class="p">:</span> <span class="kt">Range</span><span class="o">&lt;</span><span class="kt">Index</span><span class="o">&gt;</span><span class="p">,</span> <span class="o">**</span><span class="n">with</span><span class="o">**</span><span class="p">:</span> <span class="p">[</span><span class="kt">E</span><span class="p">])</span>
+</code></pre></div>      </div>
+
+    </div>
+  </li>
+  <li>
+    <p id="take-advantage-of-defaulted-parameters"><strong>Take advantage of defaulted parameters</strong> when it simplifies common
+uses.  Any parameter with a single commonly-used value is a
+candidate for a default.</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>Default arguments improve readability by
+hiding irrelevant information.  For example:</p>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">let</span> <span class="nv">order</span> <span class="o">=</span> <span class="n">lastName</span><span class="o">.</span><span class="nf">compare</span><span class="p">(</span>
+  <span class="n">royalFamilyName</span><span class="o">**</span><span class="p">,</span> <span class="nv">options</span><span class="p">:</span> <span class="p">[],</span> <span class="nv">range</span><span class="p">:</span> <span class="kc">nil</span><span class="p">,</span> <span class="nv">locale</span><span class="p">:</span> <span class="kc">nil</span><span class="o">**</span><span class="p">)</span>
+</code></pre></div>      </div>
+
+      <p>can become the much simpler:</p>
+
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">let</span> <span class="nv">order</span> <span class="o">=</span> <span class="n">lastName</span><span class="o">.**</span><span class="nf">compare</span><span class="p">(</span><span class="n">royalFamilyName</span><span class="p">)</span><span class="o">**</span>
+</code></pre></div>      </div>
+
+      <p>Default arguments are generally preferable to the use of method
+families, because they impose a lower cognitive burden on anyone
+trying to understand the API.</p>
+
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">extension</span> <span class="kt">String</span> <span class="p">{</span>
+  <span class="c1">/// *...description...*</span>
+  <span class="kd">public</span> <span class="kd">func</span> <span class="nf">compare</span><span class="p">(</span>
+     <span class="n">_</span> <span class="nv">other</span><span class="p">:</span> <span class="kt">String</span><span class="p">,</span> <span class="nv">options</span><span class="p">:</span> <span class="kt">CompareOptions</span> <span class="o">**=</span> <span class="p">[]</span><span class="o">**</span><span class="p">,</span>
+     <span class="nv">range</span><span class="p">:</span> <span class="kt">Range</span><span class="o">&lt;</span><span class="kt">Index</span><span class="o">&gt;</span><span class="p">?</span> <span class="o">**=</span> <span class="kc">nil</span><span class="o">**</span><span class="p">,</span> <span class="nv">locale</span><span class="p">:</span> <span class="kt">Locale</span><span class="p">?</span> <span class="o">**=</span> <span class="kc">nil</span><span class="o">**</span>
+  <span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Ordering</span>
+<span class="p">}</span>
+</code></pre></div>      </div>
+
+      <p>The above may not be simple, but it is much simpler than:</p>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">extension</span> <span class="kt">String</span> <span class="p">{</span>
+  <span class="c1">/// *...description 1...*</span>
+  <span class="kd">public</span> <span class="kd">func</span> <span class="o">**</span><span class="n">compare</span><span class="o">**</span><span class="p">(</span><span class="n">_</span> <span class="nv">other</span><span class="p">:</span> <span class="kt">String</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Ordering</span>
+  <span class="c1">/// *...description 2...*</span>
+  <span class="kd">public</span> <span class="kd">func</span> <span class="o">**</span><span class="n">compare</span><span class="o">**</span><span class="p">(</span><span class="n">_</span> <span class="nv">other</span><span class="p">:</span> <span class="kt">String</span><span class="p">,</span> <span class="nv">options</span><span class="p">:</span> <span class="kt">CompareOptions</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Ordering</span>
+  <span class="c1">/// *...description 3...*</span>
+  <span class="kd">public</span> <span class="kd">func</span> <span class="o">**</span><span class="n">compare</span><span class="o">**</span><span class="p">(</span>
+     <span class="n">_</span> <span class="nv">other</span><span class="p">:</span> <span class="kt">String</span><span class="p">,</span> <span class="nv">options</span><span class="p">:</span> <span class="kt">CompareOptions</span><span class="p">,</span> <span class="nv">range</span><span class="p">:</span> <span class="kt">Range</span><span class="o">&lt;</span><span class="kt">Index</span><span class="o">&gt;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Ordering</span>
+  <span class="c1">/// *...description 4...*</span>
+  <span class="kd">public</span> <span class="kd">func</span> <span class="o">**</span><span class="n">compare</span><span class="o">**</span><span class="p">(</span>
+     <span class="n">_</span> <span class="nv">other</span><span class="p">:</span> <span class="kt">String</span><span class="p">,</span> <span class="nv">options</span><span class="p">:</span> <span class="kt">StringCompareOptions</span><span class="p">,</span>
+     <span class="nv">range</span><span class="p">:</span> <span class="kt">Range</span><span class="o">&lt;</span><span class="kt">Index</span><span class="o">&gt;</span><span class="p">,</span> <span class="nv">locale</span><span class="p">:</span> <span class="kt">Locale</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Ordering</span>
+<span class="p">}</span>
+</code></pre></div>      </div>
+
+      <p>Every member of a method family needs to be separately documented
+and understood by users. To decide among them, a user needs to
+understand all of them, and occasional surprising relationships—for
+example, <code class="language-plaintext highlighter-rouge">foo(bar: nil)</code> and <code class="language-plaintext highlighter-rouge">foo()</code> aren’t always synonyms—make
+this a tedious process of ferreting out minor differences in
+mostly identical documentation.  Using a single method with
+defaults provides a vastly superior programmer experience.</p>
+    </div>
+  </li>
+  <li>
+    <p id="parameter-with-defaults-towards-the-end"><strong>Prefer to locate parameters with defaults toward the end</strong> of the
+parameter list.  Parameters without defaults are usually more
+essential to the semantics of a method, and provide a stable initial
+pattern of use where methods are invoked.</p>
+  </li>
+  <li>
+    <p><strong>If your API will run in production, prefer <code class="language-plaintext highlighter-rouge">#fileID</code></strong> over alternatives.
+<code class="language-plaintext highlighter-rouge">#fileID</code> saves space and protects developers’ privacy. Use <code class="language-plaintext highlighter-rouge">#filePath</code> in
+APIs that are never run by end users (such as test helpers and scripts) if
+the full path will simplify development workflows or be used for file I/O.
+Use <code class="language-plaintext highlighter-rouge">#file</code> to preserve source compatibility with Swift 5.2 or earlier.</p>
+  </li>
+</ul>
+
+<h3 id="argument-labels" class="header-with-anchor">Argument Labels <a title="Permalink for Argument Labels section" href="#argument-labels">
+            <?xml version="1.0" encoding="utf-8"?> <svg width="18px" height="18px" viewBox="0 0 14 14" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="m 11.58824,9.823529 q 0,-0.294117 -0.20589,-0.499999 L 9.85294,7.794118 q -0.20588,-0.205883 -0.5,-0.205883 -0.30882,0 -0.52941,0.235295 0.0221,0.02206 0.13971,0.136029 0.11764,0.113971 0.15808,0.158088 0.0404,0.04412 0.1103,0.139706 0.0698,0.09559 0.0956,0.1875 0.0257,0.09191 0.0257,0.202206 0,0.294117 -0.20588,0.5 -0.20588,0.205882 -0.5,0.205882 -0.1103,0 -0.20221,-0.02573 Q 8.35293,9.301471 8.25733,9.231621 8.16173,9.161771 8.11763,9.121327 8.07353,9.080887 7.95954,8.963238 7.84557,8.845591 7.82351,8.823533 7.58086,9.051474 7.58086,9.360297 q 0,0.294118 0.20588,0.5 l 1.51471,1.522059 q 0.19853,0.19853 0.5,0.19853 0.29412,0 0.5,-0.191177 l 1.08088,-1.073529 q 0.20589,-0.205883 0.20589,-0.492648 z M 6.41912,4.639706 q 0,-0.294118 -0.20588,-0.5 L 4.69853,2.617647 q -0.20588,-0.205882 -0.5,-0.205882 -0.28677,0 -0.5,0.198529 L 2.61765,3.683823 q -0.20589,0.205883 -0.20589,0.492648 0,0.294117 0.20589,0.499999 l 1.52941,1.529412 q 0.19853,0.19853 0.5,0.19853 0.30882,0 0.52941,-0.227942 Q 5.15437,6.15441 5.03676,6.040441 4.91912,5.92647 4.87868,5.882353 4.83828,5.838233 4.76838,5.742647 q -0.0698,-0.09559 -0.0956,-0.1875 -0.0257,-0.09191 -0.0257,-0.202206 0,-0.294117 0.20588,-0.5 0.20588,-0.205882 0.5,-0.205882 0.1103,0 0.20221,0.02573 0.0919,0.02573 0.1875,0.09559 0.0956,0.06985 0.1397,0.110294 0.0441,0.04044 0.15809,0.158089 Q 6.15443,5.154409 6.17649,5.176467 6.41914,4.948526 6.41914,4.639703 z M 13,9.823529 q 0,0.882353 -0.625,1.492647 l -1.08088,1.07353 Q 10.68382,13 9.80147,13 q -0.88971,0 -1.5,-0.625 L 6.78676,10.852941 Q 6.17647,10.242647 6.17647,9.360294 q 0,-0.904412 0.64706,-1.536764 L 6.17647,7.176471 Q 5.54412,7.82353 4.64706,7.82353 q -0.88235,0 -1.5,-0.617648 L 1.617647,5.676471 Q 1,5.058824 1,4.176471 1,3.294118 1.625,2.683824 L 2.70588,1.610294 Q 3.31618,1 4.19853,1 q 0.88971,0 1.5,0.625 l 1.51471,1.522059 q 0.61029,0.610294 0.61029,1.492647 0,0.904412 -0.64706,1.536764 L 7.82353,6.823529 Q 8.45588,6.17647 9.35294,6.17647 q 0.88235,0 1.5,0.617648 l 1.52941,1.529411 Q 13,8.941176 13,9.823529 z"/></svg>
+          </a></h3>
+
+<div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">func</span> <span class="nf">move</span><span class="p">(</span><span class="o">**</span><span class="n">from</span><span class="o">**</span> <span class="nv">start</span><span class="p">:</span> <span class="kt">Point</span><span class="p">,</span> <span class="o">**</span><span class="n">to</span><span class="o">**</span> <span class="nv">end</span><span class="p">:</span> <span class="kt">Point</span><span class="p">)</span>
+<span class="n">x</span><span class="o">.</span><span class="nf">move</span><span class="p">(</span><span class="o">**</span><span class="nv">from</span><span class="p">:</span><span class="o">**</span> <span class="n">x</span><span class="p">,</span> <span class="o">**</span><span class="nv">to</span><span class="p">:</span><span class="o">**</span> <span class="n">y</span><span class="p">)</span>
+</code></pre></div></div>
+
+<ul>
+  <li>
+    <p id="no-labels-for-indistinguishable-arguments"><strong>Omit all labels when arguments can’t be usefully distinguished</strong>,
+e.g. <code class="language-plaintext highlighter-rouge">min(number1, number2)</code>, <code class="language-plaintext highlighter-rouge">zip(sequence1, sequence2)</code>.</p>
+  </li>
+  <li>
+    <p id="type-conversion"><strong>In initializers that perform value preserving type conversions, omit the
+first argument label</strong>, e.g. <code class="language-plaintext highlighter-rouge">Int64(someUInt32)</code></p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>The first argument should always be the source of the conversion.</p>
+
+      <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>extension String {
+  // Convert `x` into its textual representation in the given radix
+  init(**_** x: BigInt, radix: Int = 10)   &lt;span class="commentary"&gt;← Note the initial underscore&lt;/span&gt;
+}
+
+text = "The value is: "
+text += **String(veryLargeNumber)**
+text += " and in hexadecimal, it's"
+text += **String(veryLargeNumber, radix: 16)**
+</code></pre></div>      </div>
+
+      <p>In “narrowing” type conversions, though, a label that describes
+the narrowing is recommended.</p>
+
+      <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">extension</span> <span class="kt">UInt32</span> <span class="p">{</span>
+  <span class="c1">/// Creates an instance having the specified `value`.</span>
+  <span class="nf">init</span><span class="p">(</span><span class="o">**</span><span class="n">_</span><span class="o">**</span> <span class="nv">value</span><span class="p">:</span> <span class="kt">Int16</span><span class="p">)</span>            <span class="o">&lt;</span><span class="n">span</span> <span class="kd">class</span><span class="o">=</span><span class="s">"commentary"</span><span class="o">&gt;</span><span class="err">←</span> <span class="kt">Widening</span><span class="p">,</span> <span class="n">so</span> <span class="n">no</span> <span class="n">label</span><span class="o">&lt;/</span><span class="n">span</span><span class="o">&gt;</span>
+  <span class="c1">/// Creates an instance having the lowest 32 bits of `source`.</span>
+  <span class="nf">init</span><span class="p">(</span><span class="o">**</span><span class="n">truncating</span><span class="o">**</span> <span class="nv">source</span><span class="p">:</span> <span class="kt">UInt64</span><span class="p">)</span>
+  <span class="c1">/// Creates an instance having the nearest representable</span>
+  <span class="c1">/// approximation of `valueToApproximate`.</span>
+  <span class="nf">init</span><span class="p">(</span><span class="o">**</span><span class="n">saturating</span><span class="o">**</span> <span class="nv">valueToApproximate</span><span class="p">:</span> <span class="kt">UInt64</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>      </div>
+
+      <blockquote>
+        <p>A value preserving type conversion is a
+<a href="https://en.wikipedia.org/wiki/Monomorphism">monomorphism</a>, i.e.
+every difference in the
+value of the source results in a difference in the value of the
+result.
+For example, conversion from <code class="language-plaintext highlighter-rouge">Int8</code> to <code class="language-plaintext highlighter-rouge">Int64</code> is value
+preserving because every distinct <code class="language-plaintext highlighter-rouge">Int8</code> value is converted to a
+distinct <code class="language-plaintext highlighter-rouge">Int64</code> value.  Conversion in the other direction, however,
+cannot be value preserving: <code class="language-plaintext highlighter-rouge">Int64</code> has more possible values than
+can be represented in an <code class="language-plaintext highlighter-rouge">Int8</code>.</p>
+
+        <p>Note: the ability to retrieve the original value has no bearing
+on whether a conversion is value preserving.</p>
+      </blockquote>
+
+    </div>
+  </li>
+  <li>
+    <p id="give-prepositional-phrase-argument-label"><strong>When the first argument forms part of a
+<a href="https://en.wikipedia.org/wiki/Adpositional_phrase#Prepositional_phrases">prepositional phrase</a>,
+give it an argument label</strong>.  The argument label should normally begin at the
+<a href="https://en.wikipedia.org/wiki/Preposition">preposition</a>,
+e.g. <code class="language-plaintext highlighter-rouge">x.removeBoxes(havingLength: 12)</code>.</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>An exception arises when the first two arguments represent parts of
+a single abstraction.</p>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">a</span><span class="o">.</span><span class="nf">move</span><span class="p">(</span><span class="o">**</span><span class="nv">toX</span><span class="p">:</span><span class="o">**</span> <span class="n">b</span><span class="p">,</span> <span class="o">**</span><span class="nv">y</span><span class="p">:</span><span class="o">**</span> <span class="n">c</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="nf">fade</span><span class="p">(</span><span class="o">**</span><span class="nv">fromRed</span><span class="p">:</span><span class="o">**</span> <span class="n">b</span><span class="p">,</span> <span class="o">**</span><span class="nv">green</span><span class="p">:</span><span class="o">**</span> <span class="n">c</span><span class="p">,</span> <span class="o">**</span><span class="nv">blue</span><span class="p">:</span><span class="o">**</span> <span class="n">d</span><span class="p">)</span>
+</code></pre></div>      </div>
+
+      <p>In such cases, begin the argument label <em>after</em> the preposition, to
+keep the abstraction clear.</p>
+
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">a</span><span class="o">.</span><span class="nf">moveTo</span><span class="p">(</span><span class="o">**</span><span class="nv">x</span><span class="p">:</span><span class="o">**</span> <span class="n">b</span><span class="p">,</span> <span class="o">**</span><span class="nv">y</span><span class="p">:</span><span class="o">**</span> <span class="n">c</span><span class="p">)</span>
+<span class="n">a</span><span class="o">.</span><span class="nf">fadeFrom</span><span class="p">(</span><span class="o">**</span><span class="nv">red</span><span class="p">:</span><span class="o">**</span> <span class="n">b</span><span class="p">,</span> <span class="o">**</span><span class="nv">green</span><span class="p">:</span><span class="o">**</span> <span class="n">c</span><span class="p">,</span> <span class="o">**</span><span class="nv">blue</span><span class="p">:</span><span class="o">**</span> <span class="n">d</span><span class="p">)</span>
+</code></pre></div>      </div>
+    </div>
+  </li>
+  <li>
+    <p id="omit-first-argument-if-partial-phrase"><strong>Otherwise, if the first argument forms part of a grammatical
+phrase, omit its label</strong>, appending any preceding words to the base
+name, e.g. <code class="language-plaintext highlighter-rouge">x.addSubview(y)</code></p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>This guideline implies that if the first argument <em>doesn’t</em> form
+part of a grammatical phrase, it should have a label.</p>
+
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">view</span><span class="o">.</span><span class="nf">dismiss</span><span class="p">(</span><span class="o">**</span><span class="nv">animated</span><span class="p">:</span><span class="o">**</span> <span class="kc">false</span><span class="p">)</span>
+<span class="k">let</span> <span class="nv">text</span> <span class="o">=</span> <span class="n">words</span><span class="o">.</span><span class="nf">split</span><span class="p">(</span><span class="o">**</span><span class="nv">maxSplits</span><span class="p">:</span><span class="o">**</span> <span class="mi">12</span><span class="p">)</span>
+<span class="k">let</span> <span class="nv">studentsByName</span> <span class="o">=</span> <span class="n">students</span><span class="o">.</span><span class="nf">sorted</span><span class="p">(</span><span class="o">**</span><span class="nv">isOrderedBefore</span><span class="p">:</span><span class="o">**</span> <span class="kt">Student</span><span class="o">.</span><span class="n">namePrecedes</span><span class="p">)</span>
+</code></pre></div>      </div>
+
+      <p>Note that it’s important that the phrase convey the correct meaning.
+The following would be grammatical but would express the wrong
+thing.</p>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">view</span><span class="o">.</span><span class="nf">dismiss</span><span class="p">(</span><span class="kc">false</span><span class="p">)</span>   <span class="o">&lt;</span><span class="n">span</span> <span class="kd">class</span><span class="o">=</span><span class="s">"commentary"</span><span class="o">&gt;</span><span class="kt">Don</span><span class="err">'</span><span class="n">t</span> <span class="n">dismiss</span><span class="p">?</span> <span class="kt">Dismiss</span> <span class="n">a</span> <span class="kt">Bool</span><span class="p">?</span><span class="o">&lt;/</span><span class="n">span</span><span class="o">&gt;</span>
+<span class="n">words</span><span class="o">.</span><span class="nf">split</span><span class="p">(</span><span class="mi">12</span><span class="p">)</span>       <span class="o">&lt;</span><span class="n">span</span> <span class="kd">class</span><span class="o">=</span><span class="s">"commentary"</span><span class="o">&gt;</span><span class="kt">Split</span> <span class="n">the</span> <span class="n">number</span> <span class="mi">12</span><span class="p">?</span><span class="o">&lt;/</span><span class="n">span</span><span class="o">&gt;</span>
+</code></pre></div>      </div>
+
+      <p>Note also that arguments with default values can be omitted, and
+in that case do not form part of a grammatical phrase, so they
+should always have labels.</p>
+    </div>
+  </li>
+  <li>
+    <p><strong>Label all other arguments</strong>.</p>
+  </li>
+</ul>
+
+<h2 id="special-instructions" class="header-with-anchor">Special Instructions <a title="Permalink for Special Instructions section" href="#special-instructions">
+            <?xml version="1.0" encoding="utf-8"?> <svg width="18px" height="18px" viewBox="0 0 14 14" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="m 11.58824,9.823529 q 0,-0.294117 -0.20589,-0.499999 L 9.85294,7.794118 q -0.20588,-0.205883 -0.5,-0.205883 -0.30882,0 -0.52941,0.235295 0.0221,0.02206 0.13971,0.136029 0.11764,0.113971 0.15808,0.158088 0.0404,0.04412 0.1103,0.139706 0.0698,0.09559 0.0956,0.1875 0.0257,0.09191 0.0257,0.202206 0,0.294117 -0.20588,0.5 -0.20588,0.205882 -0.5,0.205882 -0.1103,0 -0.20221,-0.02573 Q 8.35293,9.301471 8.25733,9.231621 8.16173,9.161771 8.11763,9.121327 8.07353,9.080887 7.95954,8.963238 7.84557,8.845591 7.82351,8.823533 7.58086,9.051474 7.58086,9.360297 q 0,0.294118 0.20588,0.5 l 1.51471,1.522059 q 0.19853,0.19853 0.5,0.19853 0.29412,0 0.5,-0.191177 l 1.08088,-1.073529 q 0.20589,-0.205883 0.20589,-0.492648 z M 6.41912,4.639706 q 0,-0.294118 -0.20588,-0.5 L 4.69853,2.617647 q -0.20588,-0.205882 -0.5,-0.205882 -0.28677,0 -0.5,0.198529 L 2.61765,3.683823 q -0.20589,0.205883 -0.20589,0.492648 0,0.294117 0.20589,0.499999 l 1.52941,1.529412 q 0.19853,0.19853 0.5,0.19853 0.30882,0 0.52941,-0.227942 Q 5.15437,6.15441 5.03676,6.040441 4.91912,5.92647 4.87868,5.882353 4.83828,5.838233 4.76838,5.742647 q -0.0698,-0.09559 -0.0956,-0.1875 -0.0257,-0.09191 -0.0257,-0.202206 0,-0.294117 0.20588,-0.5 0.20588,-0.205882 0.5,-0.205882 0.1103,0 0.20221,0.02573 0.0919,0.02573 0.1875,0.09559 0.0956,0.06985 0.1397,0.110294 0.0441,0.04044 0.15809,0.158089 Q 6.15443,5.154409 6.17649,5.176467 6.41914,4.948526 6.41914,4.639703 z M 13,9.823529 q 0,0.882353 -0.625,1.492647 l -1.08088,1.07353 Q 10.68382,13 9.80147,13 q -0.88971,0 -1.5,-0.625 L 6.78676,10.852941 Q 6.17647,10.242647 6.17647,9.360294 q 0,-0.904412 0.64706,-1.536764 L 6.17647,7.176471 Q 5.54412,7.82353 4.64706,7.82353 q -0.88235,0 -1.5,-0.617648 L 1.617647,5.676471 Q 1,5.058824 1,4.176471 1,3.294118 1.625,2.683824 L 2.70588,1.610294 Q 3.31618,1 4.19853,1 q 0.88971,0 1.5,0.625 l 1.51471,1.522059 q 0.61029,0.610294 0.61029,1.492647 0,0.904412 -0.64706,1.536764 L 7.82353,6.823529 Q 8.45588,6.17647 9.35294,6.17647 q 0.88235,0 1.5,0.617648 l 1.52941,1.529411 Q 13,8.941176 13,9.823529 z"/></svg>
+          </a></h2>
+
+<ul>
+  <li>
+    <p id="label-closure-parameters"><strong>Label tuple members and name closure parameters</strong> where they
+appear in your API.</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>These names have
+explanatory power, can be referenced from documentation comments,
+and provide expressive access to tuple members.</p>
+
+      <div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">/// Ensure that we hold uniquely-referenced storage for at least</span>
+<span class="c1">/// `requestedCapacity` elements.</span>
+<span class="c1">///</span>
+<span class="c1">/// If more storage is needed, `allocate` is called with</span>
+<span class="c1">/// **`byteCount`** equal to the number of maximally-aligned</span>
+<span class="c1">/// bytes to allocate.</span>
+<span class="c1">///</span>
+<span class="c1">/// - Returns:</span>
+<span class="c1">///   - **reallocated**: `true` if a new block of memory</span>
+<span class="c1">///     was allocated; otherwise, `false`.</span>
+<span class="c1">///   - **capacityChanged**: `true` if `capacity` was updated;</span>
+<span class="c1">///     otherwise, `false`.</span>
+<span class="k">mutating</span> <span class="kd">func</span> <span class="nf">ensureUniqueStorage</span><span class="p">(</span>
+  <span class="n">minimumCapacity</span> <span class="nv">requestedCapacity</span><span class="p">:</span> <span class="kt">Int</span><span class="p">,</span>
+  <span class="nv">allocate</span><span class="p">:</span> <span class="p">(</span><span class="n">_</span> <span class="o">**</span><span class="n">byteCount</span><span class="o">**</span><span class="p">:</span> <span class="kt">Int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">UnsafePointer</span><span class="o">&amp;</span><span class="n">lt</span><span class="p">;</span><span class="kt">Void</span><span class="o">&amp;</span><span class="n">gt</span><span class="p">;</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="p">(</span><span class="o">**</span><span class="nv">reallocated</span><span class="p">:</span><span class="o">**</span> <span class="kt">Bool</span><span class="p">,</span> <span class="o">**</span><span class="nv">capacityChanged</span><span class="p">:</span><span class="o">**</span> <span class="kt">Bool</span><span class="p">)</span>
+</code></pre></div>      </div>
+
+      <p>Names used for closure parameters should be chosen like
+<a href="#parameter-names">parameter names</a> for top-level functions. Labels for
+closure arguments that appear at the call site are not supported.</p>
+    </div>
+  </li>
+  <li>
+    <p id="unconstrained-polymorphism"><strong>Take extra care with unconstrained polymorphism</strong> (e.g. <code class="language-plaintext highlighter-rouge">Any</code>,
+<code class="language-plaintext highlighter-rouge">AnyObject</code>, and unconstrained generic parameters) to avoid
+ambiguities in overload sets.</p>
+
+<input type="checkbox" class="detail">
+    <div class="more">
+      <p>For example, consider this overload set:</p>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">struct</span> <span class="kt">Array</span><span class="o">&lt;</span><span class="kt">Element</span><span class="o">&gt;</span> <span class="p">{</span>
+  <span class="c1">/// Inserts `newElement` at `self.endIndex`.</span>
+  <span class="kd">public</span> <span class="k">mutating</span> <span class="kd">func</span> <span class="nf">append</span><span class="p">(</span><span class="n">_</span> <span class="nv">newElement</span><span class="p">:</span> <span class="kt">Element</span><span class="p">)</span>
+
+  <span class="c1">/// Inserts the contents of `newElements`, in order, at</span>
+  <span class="c1">/// `self.endIndex`.</span>
+  <span class="kd">public</span> <span class="k">mutating</span> <span class="kd">func</span> <span class="n">append</span><span class="o">&lt;</span><span class="kt">S</span><span class="p">:</span> <span class="kt">SequenceType</span><span class="o">&gt;</span><span class="p">(</span><span class="n">_</span> <span class="nv">newElements</span><span class="p">:</span> <span class="kt">S</span><span class="p">)</span>
+    <span class="k">where</span> <span class="kt">S</span><span class="o">.</span><span class="kt">Generator</span><span class="o">.</span><span class="kt">Element</span> <span class="o">==</span> <span class="kt">Element</span>
+<span class="p">}</span>
+</code></pre></div>      </div>
+
+      <p>These methods form a semantic family, and the argument types
+appear at first to be sharply distinct.  However, when <code class="language-plaintext highlighter-rouge">Element</code>
+is <code class="language-plaintext highlighter-rouge">Any</code>, a single element can have the same type as a sequence of
+elements.</p>
+
+      <div class="language-swift bad highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">var</span> <span class="nv">values</span><span class="p">:</span> <span class="p">[</span><span class="kt">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="s">"a"</span><span class="p">]</span>
+<span class="n">values</span><span class="o">.</span><span class="nf">append</span><span class="p">([</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">])</span> <span class="c1">// [1, "a", [2, 3, 4]] or [1, "a", 2, 3, 4]?</span>
+</code></pre></div>      </div>
+
+      <p>To eliminate the ambiguity, name the second overload more
+explicitly.</p>
+
+      <div class="language-swift good highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">struct</span> <span class="kt">Array</span> <span class="p">{</span>
+  <span class="c1">/// Inserts `newElement` at `self.endIndex`.</span>
+  <span class="kd">public</span> <span class="k">mutating</span> <span class="kd">func</span> <span class="nf">append</span><span class="p">(</span><span class="n">_</span> <span class="nv">newElement</span><span class="p">:</span> <span class="kt">Element</span><span class="p">)</span>
+
+  <span class="c1">/// Inserts the contents of `newElements`, in order, at</span>
+  <span class="c1">/// `self.endIndex`.</span>
+  <span class="kd">public</span> <span class="k">mutating</span> <span class="kd">func</span> <span class="n">append</span><span class="o">&lt;</span><span class="kt">S</span><span class="p">:</span> <span class="kt">SequenceType</span><span class="o">&gt;</span><span class="p">(</span><span class="o">**</span><span class="n">contentsOf</span><span class="o">**</span> <span class="nv">newElements</span><span class="p">:</span> <span class="kt">S</span><span class="p">)</span>
+    <span class="k">where</span> <span class="kt">S</span><span class="o">.</span><span class="kt">Generator</span><span class="o">.</span><span class="kt">Element</span> <span class="o">==</span> <span class="kt">Element</span>
+<span class="p">}</span>
+</code></pre></div>      </div>
+
+      <p>Notice how the new name better matches the documentation comment.
+In this case, the act of writing the documentation comment
+actually brought the issue to the API author’s attention.</p>
+    </div>
+  </li>
+</ul>
+
+<script>
+var elements = document.querySelectorAll("pre code");
+for (i in elements) {
+    var element = elements[i];
+    if (element.textContent) {
+        element.innerHTML = element.textContent
+            .replace(/\*\*([^\*]+)\*\*/g, "<strong>$1</strong>")
+            .replace(/\*([^\*]+)\*/g, "<em>$1</em>");
+    }
+}
+function show_or_hide_all(){
+    var checkboxes = document.getElementsByClassName('detail');
+    var button = document.getElementById('toggle');
+
+    if(button.value == 'Expand all details now'){
+        for (var i in checkboxes){
+            checkboxes[i].checked = 'FALSE';
+        }
+        button.value = 'Collapse all details now'
+    }else{
+        for (var i in checkboxes){
+            checkboxes[i].checked = '';
+        }
+        button.value = 'Expand all details now';
+    }
+}
+if (location.search.match(/[?&]expand=true\b/)) {
+    show_or_hide_all();
+}
+</script>
+
+
+
+  
+</article>
+
+</main>
+
+<footer class="global-footer">
+  <div class="container">
+    <div class="footer-navigation-container">
+      <nav aria-label="Main">
+    <a class="logo" href="/" title="Swift.org"> <svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 191.186 59.391"><path fill="#F05138" d="M59.387 16.45a82.463 82.463 0 0 0-.027-1.792c-.035-1.301-.112-2.614-.343-3.9-.234-1.307-.618-2.523-1.222-3.71a12.464 12.464 0 0 0-5.453-5.452C51.156.992 49.941.609 48.635.374c-1.288-.232-2.6-.308-3.902-.343a85.714 85.714 0 0 0-1.792-.027C42.23 0 41.52 0 40.813 0H18.578c-.71 0-1.419 0-2.128.004-.597.004-1.195.01-1.792.027-.325.009-.651.02-.978.036-.978.047-1.959.133-2.924.307-.98.176-1.908.436-2.811.81A12.503 12.503 0 0 0 3.89 3.89a12.46 12.46 0 0 0-2.294 3.158C.992 8.235.61 9.45.374 10.758c-.231 1.286-.308 2.599-.343 3.9a85.767 85.767 0 0 0-.027 1.792C-.001 17.16 0 17.869 0 18.578v22.235c0 .71 0 1.418.004 2.128.004.597.01 1.194.027 1.791.035 1.302.112 2.615.343 3.901.235 1.307.618 2.523 1.222 3.71a12.457 12.457 0 0 0 5.453 5.453c1.186.603 2.401.986 3.707 1.22 1.287.232 2.6.31 3.902.344.597.016 1.195.023 1.793.027.709.005 1.417.004 2.127.004h22.235c.709 0 1.418 0 2.128-.004.597-.004 1.194-.011 1.792-.027 1.302-.035 2.614-.112 3.902-.343 1.306-.235 2.521-.618 3.707-1.222a12.461 12.461 0 0 0 5.453-5.452c.604-1.187.987-2.403 1.222-3.71.231-1.286.308-2.6.343-3.9.016-.598.023-1.194.027-1.792.004-.71.004-1.419.004-2.129V18.578c0-.71 0-1.419-.004-2.128z"/><path fill="#FFF" d="m47.06 36.66-.004-.004c.066-.224.134-.446.191-.675 2.465-9.821-3.55-21.432-13.731-27.546 4.461 6.048 6.434 13.374 4.681 19.78-.156.571-.344 1.12-.552 1.653-.225-.148-.51-.316-.89-.527 0 0-10.127-6.252-21.103-17.312-.288-.29 5.852 8.777 12.822 16.14-3.284-1.843-12.434-8.5-18.227-13.802.712 1.187 1.558 2.33 2.489 3.43C17.573 23.932 23.882 31.5 31.44 37.314c-5.31 3.25-12.814 3.502-20.285.003a30.646 30.646 0 0 1-5.193-3.098c3.162 5.058 8.033 9.423 13.96 11.97 7.07 3.039 14.1 2.833 19.336.05l-.004.007c.024-.016.055-.032.08-.047.214-.116.428-.234.636-.358 2.516-1.306 7.485-2.63 10.152 2.559.654 1.27 2.041-5.46-3.061-11.74z"/><path id="logotype" d="M81.93 38.542c.465 4.12 4.394 6.822 9.852 6.822 5.185 0 8.924-2.701 8.924-6.44 0-3.22-2.265-5.185-7.478-6.495l-5.048-1.282c-7.26-1.801-10.534-5.077-10.534-10.48 0-6.658 5.813-11.27 14.082-11.27 8.022 0 13.726 4.639 13.917 11.325h-5.32c-.41-4.093-3.74-6.604-8.734-6.604-4.94 0-8.378 2.538-8.378 6.249 0 2.892 2.13 4.612 7.369 5.95l4.202 1.09c8.133 1.993 11.462 5.159 11.462 10.863 0 7.259-5.759 11.816-14.928 11.816-8.514 0-14.327-4.53-14.763-11.543h5.376zM140.049 49.43h-5.35l-6.249-21.776h-.109L122.12 49.43h-5.348l-7.914-28.518h5.184l5.513 22.896h.11l6.221-22.896h5.021l6.277 22.896h.11l5.512-22.896h5.13L140.05 49.43zM151.39 13.244c0-1.718 1.419-3.11 3.138-3.11 1.746 0 3.165 1.392 3.165 3.11 0 1.72-1.419 3.139-3.165 3.139a3.157 3.157 0 0 1-3.139-3.139zm.545 7.669h5.213V49.43h-5.213V20.913zM191.186 25.116v-4.204h-5.513v-6.821h-5.185v6.821h-9.964v-2.51c.027-2.538 1.01-3.603 3.357-3.603.764 0 1.528.083 2.156.192v-4.094a18.193 18.193 0 0 0-2.756-.218c-5.568 0-7.915 2.32-7.915 7.642v2.591h-3.983v4.204h3.983V49.43h5.185V25.116H180.488v16.838c0 5.512 2.101 7.64 7.559 7.64 1.174 0 2.51-.082 3.111-.218v-4.257c-.355.055-1.392.137-1.965.137-2.428 0-3.52-1.147-3.52-3.712V25.116h5.513z"/></svg> </a>
+
+    <ul>
+        
+        <li class="item ">
+            <a href="https://docs.swift.org/latest/documentation/" data-text="Docs">Docs</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/community/" data-text="Community">Community</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/packages/" data-text="Packages">Packages</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/blog/" data-text="Blog">Blog</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/install/" data-text="Install">Install</a>
+        </li>
+        
+    </ul>
+</nav>
+
+      <nav aria-label="Tools">
+    <h3>Tools</h3>
+    <ul>
+        
+        <li class="item ">
+            <a href="https://developer.apple.com/xcode/" data-text="Xcode">Xcode</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/documentation/articles/getting-started-with-vscode-swift.html" data-text="Visual Studio Code">Visual Studio Code</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/documentation/articles/zero-to-swift-emacs.html" data-text="Emacs">Emacs</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/documentation/articles/zero-to-swift-nvim.html" data-text="Neovim">Neovim</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/documentation/articles/getting-started-with-cursor-swift.html" data-text="Cursor">Cursor</a>
+        </li>
+        
+        <li class="item ">
+            <a href="https://github.com/swiftlang/sourcekit-lsp/tree/main/Documentation/Editor%20Integration.md" data-text="Other Editors">Other Editors</a>
+        </li>
+        
+    </ul>
+</nav>
+
+      <nav aria-label="Community">
+    <h3>Community</h3>
+    <ul>
+        
+        <li class="item ">
+            <a href="/community/" data-text="Overview">Overview</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/swift-evolution/" data-text="Swift Evolution">Swift Evolution</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/diversity/" data-text="Diversity">Diversity</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/mentorship/" data-text="Mentorship">Mentorship</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/contributing/" data-text="Contributing">Contributing</a>
+        </li>
+        
+    </ul>
+</nav>
+
+      <nav class="governance" aria-label="Governance">
+    <h3>Governance</h3>
+    <ul>
+        
+        <li class="item ">
+            <a href="/code-of-conduct/" data-text="Code of Conduct">Code of Conduct</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/legal/license.html" data-text="License">License</a>
+        </li>
+        
+        <li class="item ">
+            <a href="/security/" data-text="Security">Security</a>
+        </li>
+        
+    </ul>
+
+      <form
+  class="color-scheme-toggle"
+  role="radiogroup"
+  tabindex="0"
+  id="color-scheme-toggle"
+>
+  <legend class="visuallyhidden">Color scheme preference</legend>
+  <label class="scheme-light" for="scheme-light">
+    <input
+      id="scheme-light"
+      type="radio"
+      name="color-scheme-preference"
+      value="light"
+    />
+    <span class="color-scheme-toggle-label">Light</span>
+  </label>
+  <label class="scheme-dark" for="scheme-dark">
+    <input
+      id="scheme-dark"
+      type="radio"
+      name="color-scheme-preference"
+      value="dark"
+    />
+    <span class="color-scheme-toggle-label">Dark</span>
+  </label>
+  <label class="scheme-auto-wrapper" for="scheme-auto" id="scheme-auto-wrapper">
+    <input
+      id="scheme-auto"
+      type="radio"
+      name="color-scheme-preference"
+      value="auto"
+    />
+    <span class="color-scheme-toggle-label">Auto</span>
+  </label>
+</form>
+</nav>
+    </div>
+
+    <div class="sub-navigation">
+      <div class="legals">
+        <div class="copyright">
+    
+    <p>
+      Copyright © 2026 Apple Inc. All rights reserved.
+    </p>
+    <p>
+      Swift and the Swift logo are trademarks of Apple Inc.
+    </p>
+    
+</div>
+        <nav aria-label="Legals">
+    <ul>
+        
+            <li class="item ">
+                <a href="//www.apple.com/privacy/privacy-policy/">Privacy Policy</a>
+            </li>
+        
+            <li class="item ">
+                <a href="//www.apple.com/legal/privacy/en-ww/cookies/">Cookies</a>
+            </li>
+        
+            <li class="item ">
+                <a href="/openapi">API</a>
+            </li>
+        
+    </ul>
+</nav>
+      </div>
+
+      <nav class="socials" aria-label="Socials">
+    <ul>
+        
+            <li class="item ">
+                <a href="https://x.com/swiftlang" rel="me" title="Follow @SwiftLang on X"><i class="x"></i></a>
+            </li>
+        
+            <li class="item ">
+                <a href="https://bsky.app/profile/swift.org" rel="me" title="Follow @swift.org on Bluesky"><i class="bluesky"></i></a>
+            </li>
+        
+            <li class="item ">
+                <a href="https://mastodon.social/@swiftlang" rel="me" title="Follow @swiftLang on Mastodon"><i class="mastodon"></i></a>
+            </li>
+        
+            <li class="item ">
+                <a href="/atom.xml" rel="me" title="Subscribe to Site Updates"><i class="feed"></i></a>
+            </li>
+        
+    </ul>
+</nav>
+
+    </div>
+  </div>
+</footer>
+
+
+<script src="/assets/javascripts/application.js"></script>
+<!-- metrics -->
+<script>
+    /* RSID: */
+    var s_account="awdswiftorg"
+</script>
+
+<script src="https://developer.apple.com/assets/metrics/scripts/analytics.js"></script>
+<script>
+    s.pageName= AC && AC.Tracking && AC.Tracking.pageName();
+
+    /************* DO NOT ALTER ANYTHING BELOW THIS LINE ! **************/
+    var s_code=s.t();if(s_code)document.write(s_code)
+</script>
+
+<!-- /metrics -->
+</body>
+</html>

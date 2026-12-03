@@ -4,5 +4,6 @@
  */
 
 export * from "./fetch"
+export * from "./html"
 export * from "./policy"
 export type * from "./types"
