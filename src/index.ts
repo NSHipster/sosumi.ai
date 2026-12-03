@@ -106,6 +106,13 @@ function isMarkdownContentRoute(path: string): boolean {
   )
 }
 
+// Routes whose successful responses are stored in the edge cache.
+// `/external/*` is not cached, so that an external host's opt-out
+// (`robots.txt` or `X-Robots-Tag`) and the operator's host lists apply to every request.
+function isCachedRoute(path: string): boolean {
+  return isMarkdownContentRoute(path) && !path.startsWith("/external/")
+}
+
 app.use("*", async (c, next) => {
   // Prime Web Bot Auth signing before any route or outbound fetch runs.
   configureWebBotAuth(c.env)
@@ -158,14 +165,25 @@ app.use("*", cors())
 
 app.use(trimTrailingSlash())
 
+// Store rendered Apple pages in Cloudflare's edge cache.
+// Worker responses reach that cache only through the Cache API,
+// so without this the routes' `s-maxage` has no effect at the edge.
+// The Cache API takes each entry's lifetime from the route's own `Cache-Control`.
+// Hono caches only `GET` responses with status 200
+// and skips `private`, `no-store`, and `no-cache` responses,
+// so errors are never cached.
+// The cache key includes the `Accept` header,
+// because these routes return Markdown or JSON depending on it.
+const responseCache = cache({
+  cacheName: "sosumi-cache",
+  vary: ["Accept"],
+})
+
 app.use("*", async (c, next) => {
-  if (c.env.NODE_ENV !== "development") {
-    cache({
-      cacheName: "sosumi-cache",
-      cacheControl: "max-age=86400", // 24 hours
-    })
+  if (c.env.NODE_ENV === "development" || !isCachedRoute(c.req.path)) {
+    return next()
   }
-  await next()
+  return responseCache(c, next)
 })
 
 app.get("/", async (c) => {
