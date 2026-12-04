@@ -14,6 +14,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2025-08-23",
   "compatibility_flags": ["nodejs_compat"],
+  // Bundle font files as bytes for the share image renderer in `src/lib/og/`.
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
   "assets": {
     "binding": "ASSETS",
     "directory": "./public",

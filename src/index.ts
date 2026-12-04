@@ -40,6 +40,7 @@ import {
 } from "./lib/hig"
 import { EmptyContentError } from "./lib/markdown"
 import { createMcpServer, MCP_SERVER_INFO } from "./lib/mcp"
+import { handleShareImage, OG_IMAGE_PATH } from "./lib/og"
 import { fetchDocumentationPage, renderFromJSON } from "./lib/reference"
 import { RESPONSE_CACHE_NAME } from "./lib/response-cache"
 import { searchAppleDeveloperDocs } from "./lib/search"
@@ -489,6 +490,9 @@ app.get("/webmcp/manifest.json", (c) =>
 )
 
 app.get("/bot", (c) => c.redirect("/#bot", 302))
+
+// The homepage share image, which `og:image` in `public/index.html` points to.
+app.get(OG_IMAGE_PATH, handleShareImage)
 
 app.all("/mcp", async (c) => {
   // Each request gets a new stateless server and transport,
