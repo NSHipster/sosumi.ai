@@ -1,11 +1,12 @@
 // Renders the homepage share image to PNG.
-// The `/og.png` route loads this module with a dynamic `import()`,
-// so the wasm modules and fonts stay off the path of every other request.
+// The `/og.png` route loads this module with a dynamic `import()`.
+// Wrangler still bundles the wasm and font imports below with the Worker,
+// so they load with every isolate;
+// the dynamic import defers only initialization and rendering.
 //
 // Satori lays out the card as SVG, and resvg rasterizes the SVG to PNG.
 // Workers cannot compile WebAssembly from bytes at run time,
-// so both wasm files are imported as modules that Wrangler links,
-// and each is passed to its `init` function once.
+// so both wasm files are imported as modules that Wrangler links.
 
 import { initWasm, Resvg } from "@resvg/resvg-wasm"
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm"
@@ -97,19 +98,54 @@ function card(): SatoriElement {
   }
 }
 
-let ready: Promise<unknown> | undefined
+// Satori 0.32 keeps Yoga in one private promise:
+// its `init` starts the load without returning it,
+// and a failed load leaves that promise rejected for the life of the isolate.
+// So this module instantiates the same Yoga module first, with stub imports,
+// and calls Satori's `init` only after that succeeds.
+// A failed check clears `satoriReady`, so a later request tries again.
+// Remaining risk: Satori's own load of the module can still fail
+// after the check succeeds, for example if the isolate runs out of memory,
+// and then rendering fails until the isolate is recycled.
+// With a precompiled module that has just instantiated, this is very unlikely.
+let satoriReady: Promise<void> | undefined
 
-function initialize(): Promise<unknown> {
-  ready ??= Promise.all([initSatori(yogaWasm), initWasm(resvgWasm)]).catch((error) => {
-    // Let a later request try again.
-    ready = undefined
-    throw error
-  })
-  return ready
+function stubImports(module: WebAssembly.Module): WebAssembly.Imports {
+  const imports: Record<string, Record<string, () => void>> = {}
+  for (const { module: namespace, name } of WebAssembly.Module.imports(module)) {
+    imports[namespace] ??= {}
+    imports[namespace][name] = () => {}
+  }
+  return imports
 }
 
-export async function renderShareImage(): Promise<Uint8Array> {
-  await initialize()
+function initializeSatori(): Promise<void> {
+  satoriReady ??= WebAssembly.instantiate(yogaWasm, stubImports(yogaWasm)).then(
+    // Called at most once, because a success keeps `satoriReady`.
+    () => initSatori(yogaWasm),
+    (error) => {
+      satoriReady = undefined
+      throw error
+    },
+  )
+  return satoriReady
+}
+
+// resvg marks itself initialized only after a successful load,
+// and rejects a second `initWasm` call after that.
+// Tracking it apart from Satori keeps a success when only Satori failed.
+let resvgReady: Promise<void> | undefined
+
+function initializeResvg(): Promise<void> {
+  resvgReady ??= initWasm(resvgWasm).catch((error) => {
+    resvgReady = undefined
+    throw error
+  })
+  return resvgReady
+}
+
+export async function renderShareImage(): Promise<Uint8Array<ArrayBuffer>> {
+  await Promise.all([initializeSatori(), initializeResvg()])
 
   const svg = await satori(card() as unknown as Parameters<typeof satori>[0], {
     width: OG_IMAGE_WIDTH,
@@ -124,7 +160,8 @@ export async function renderShareImage(): Promise<Uint8Array> {
   try {
     const image = renderer.render()
     try {
-      return image.asPng()
+      // Copy the bytes into a plain `ArrayBuffer`, which `Response` accepts.
+      return new Uint8Array(image.asPng())
     } finally {
       image.free()
     }
