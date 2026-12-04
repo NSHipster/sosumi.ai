@@ -58,9 +58,11 @@
   "dependencies": {
     "@hono/mcp": "^0.1.2",
     "@modelcontextprotocol/sdk": "^1.17.4",
+    "@resvg/resvg-wasm": "^2.6.2",
     "cheerio": "^1.2.0",
     "hono": "^4.9.4",
     "robots-parser": "^3.0.1",
+    "satori": "^0.32.0",
     "tsx": "^4.21.0",
     "web-bot-auth": "^0.1.3",
     "zod": "^3",
