@@ -79,10 +79,11 @@ describe("/og.png", () => {
 
   it("renders the image when the cache is unavailable", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {})
-    vi.spyOn(caches, "open").mockRejectedValue(new Error("cache unavailable"))
+    const open = vi.spyOn(caches, "open").mockRejectedValue(new Error("cache unavailable"))
 
     const { response, body } = await request("https://sosumi.ai/og.png")
 
+    expect(open).toHaveBeenCalledWith(OG_IMAGE_CACHE_NAME)
     expect(response.status).toBe(200)
     expect(Array.from(body.subarray(0, 8))).toEqual(PNG_SIGNATURE)
   })
@@ -90,14 +91,38 @@ describe("/og.png", () => {
   it("renders the image when a cache read or write fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {})
     const cache = await caches.open(OG_IMAGE_CACHE_NAME)
-    vi.spyOn(cache, "match").mockRejectedValue(new Error("read failed"))
-    vi.spyOn(cache, "put").mockRejectedValue(new Error("write failed"))
+    const match = vi.spyOn(cache, "match").mockRejectedValue(new Error("read failed"))
+    const put = vi.spyOn(cache, "put").mockRejectedValue(new Error("write failed"))
     vi.spyOn(caches, "open").mockResolvedValue(cache)
 
     const { response, body } = await request("https://sosumi.ai/og.png")
 
+    expect(match).toHaveBeenCalledTimes(1)
+    expect(put).toHaveBeenCalledTimes(1)
     expect(response.status).toBe(200)
     expect(Array.from(body.subarray(0, 8))).toEqual(PNG_SIGNATURE)
+  })
+
+  it("renders the image when a cached body fails to read", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {})
+    const cache = await caches.open(OG_IMAGE_CACHE_NAME)
+    const failingBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.error(new Error("body read failed"))
+      },
+    })
+    const match = vi
+      .spyOn(cache, "match")
+      .mockResolvedValue(new Response(failingBody, { headers: { "Content-Type": "image/png" } }))
+    vi.spyOn(caches, "open").mockResolvedValue(cache)
+
+    const { response, body } = await request("https://sosumi.ai/og.png")
+
+    expect(match).toHaveBeenCalledTimes(1)
+    expect(logged).toHaveBeenCalled()
+    expect(response.status).toBe(200)
+    expect(response.headers.get("Cache-Control")).toBe("public, max-age=86400")
+    expect(pngDimensions(body)).toEqual({ chunkType: "IHDR", width: 1200, height: 630 })
   })
 
   it("returns an uncached error when rendering fails", async () => {
