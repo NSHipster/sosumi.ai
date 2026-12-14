@@ -20,6 +20,18 @@ function bindings(publicKey?: string) {
 describe("MCP Registry server.json", () => {
   it("has the same version as package.json", () => {
     expect(serverJson.version).toBe(packageJson.version)
+    expect(serverJson.packages.map((pkg) => pkg.version)).toEqual([packageJson.version])
+  })
+
+  it("lists the npm package that package.json names", () => {
+    expect(packageJson.mcpName).toBe(serverJson.name)
+    expect(serverJson.packages).toEqual([
+      expect.objectContaining({
+        registryType: "npm",
+        identifier: packageJson.name,
+        transport: { type: "streamable-http", url: "http://localhost:{--port}/mcp" },
+      }),
+    ])
   })
 
   it("lists the remote Streamable HTTP endpoint", () => {

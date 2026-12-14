@@ -406,7 +406,16 @@ Publishing is handled by `.github/workflows/release.yml`.
   to the [MCP Registry](https://registry.modelcontextprotocol.io)
   as `ai.sosumi/sosumi`.
 
-Keep `version` in `server.json` equal to `version` in `package.json`;
+The registry entry lists the hosted server at `https://sosumi.ai/mcp` under `remotes`
+and the `@nshipster/sosumi` npm package under `packages`.
+The package entry runs `sosumi serve`,
+which serves the same Worker at `http://localhost:8787/mcp` by default.
+The registry confirms that the npm package belongs to the entry
+by checking that `mcpName` in the published `package.json` is `ai.sosumi/sosumi`.
+
+When you bump the version,
+set `version` in `package.json`, the top-level `version` in `server.json`,
+and `packages[0].version` in `server.json` to the same value;
 a test fails when they differ.
 
 The registry step uses
