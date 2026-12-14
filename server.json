@@ -23,5 +23,31 @@
       "type": "streamable-http",
       "url": "https://sosumi.ai/mcp"
     }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@nshipster/sosumi",
+      "version": "1.2.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "streamable-http",
+        "url": "http://localhost:{--port}/mcp"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "serve"
+        },
+        {
+          "type": "named",
+          "name": "--port",
+          "description": "Port for the local server to listen on",
+          "format": "number",
+          "default": "8787"
+        }
+      ]
+    }
   ]
 }
