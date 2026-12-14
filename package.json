@@ -33,6 +33,7 @@
     "src",
     "public",
     "wrangler.jsonc",
+    "server.json",
     "README.md",
     "LICENSE.md"
   ],

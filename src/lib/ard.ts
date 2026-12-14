@@ -1,4 +1,5 @@
 import { PUBLISHER_DID, PUBLISHER_DOMAIN } from "./identity"
+import { SERVER_CARD_PATH } from "./server-card"
 import { SKILL_NAME } from "./skill"
 
 export const AI_CATALOG_MEDIA_TYPE = "application/ai-catalog+json"
@@ -36,7 +37,7 @@ export function buildAiCatalog(origin: string): AiCatalog {
         identifier: `urn:air:${PUBLISHER_DOMAIN}:server:mcp`,
         displayName: "Sosumi MCP Server",
         type: "application/mcp-server-card+json",
-        url: `${origin}/.well-known/mcp/server-card.json`,
+        url: `${origin}${SERVER_CARD_PATH}`,
         description:
           "Searches and fetches Apple Developer documentation, Human Interface Guidelines, WWDC transcripts, and public Swift-DocC pages.",
         representativeQueries: [

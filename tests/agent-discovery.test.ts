@@ -74,6 +74,14 @@ describe("Agent discovery endpoints", () => {
       'text/markdown; profile="urn:air:agent-skills"',
     ])
 
+    const mcpEntry = catalog.entries.find(
+      (entry) => entry.type === "application/mcp-server-card+json",
+    )
+    expect(mcpEntry).toMatchObject({
+      identifier: `urn:air:${PUBLISHER_DOMAIN}:server:mcp`,
+      url: `${PUBLISHER_ORIGIN}/mcp/server-card`,
+    })
+
     const skillEntry = catalog.entries.find((entry) => entry.type.startsWith("text/markdown"))
     const a2aEntry = catalog.entries.find(
       (entry) => entry.type === "application/a2a-agent-card+json",
@@ -188,33 +196,16 @@ describe("Agent discovery endpoints", () => {
     expect(response.headers.get("Content-Type")).toContain("application/linkset+json")
 
     const catalog = (await response.json()) as {
-      linkset: Array<{ anchor: string; "service-desc"?: Array<{ href: string }> }>
+      linkset: Array<{ anchor: string; "service-desc"?: Array<{ href: string; type: string }> }>
     }
 
     expect(Array.isArray(catalog.linkset)).toBe(true)
     expect(catalog.linkset.length).toBeGreaterThan(0)
     expect(catalog.linkset[0].anchor).toMatch(/\/mcp$/)
-    expect(catalog.linkset[0]["service-desc"]?.[0].href).toContain(
-      "/.well-known/mcp/server-card.json",
-    )
-  })
-
-  it("serves an MCP server card", async () => {
-    const response = await SELF.fetch("https://sosumi.ai/.well-known/mcp/server-card.json")
-
-    expect(response.status).toBe(200)
-    expect(response.headers.get("Content-Type")).toContain("application/json")
-
-    const card = (await response.json()) as {
-      serverInfo: { name: string; version: string }
-      transport: { type: string; endpoint: string }
-      capabilities: { tools: Record<string, never> }
-    }
-
-    expect(card.serverInfo.name).toBe("sosumi.ai")
-    expect(card.transport.endpoint).toMatch(/\/mcp$/)
-    expect(card.transport.type).toBe("streamable-http")
-    expect(card.capabilities.tools).toEqual({})
+    expect(catalog.linkset[0]["service-desc"]?.[0]).toEqual({
+      href: "https://sosumi.ai/mcp/server-card",
+      type: "application/mcp-server-card+json",
+    })
   })
 
   it("serves an A2A agent card", async () => {
@@ -275,6 +266,9 @@ describe("Agent discovery endpoints", () => {
     expect(link).toContain('</.well-known/ard.json>; rel="ard"')
     expect(link).toContain("/.well-known/ai-catalog.json")
     expect(link).toContain("/.well-known/agent-card.json")
+    expect(link).toContain(
+      '</mcp/server-card>; rel="service-desc"; type="application/mcp-server-card+json"',
+    )
     expect(link).toContain('</llms.txt>; rel="alternate"; type="text/markdown"')
     expect(link).toContain('</llms.txt>; rel="describedby"')
   })
