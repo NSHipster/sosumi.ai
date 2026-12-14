@@ -96,6 +96,25 @@ you can run this command to proxy over stdio:
 
 See [the website](https://sosumi.ai/#clients) for client-specific instructions.
 
+#### Server Card
+
+The Worker serves an
+[MCP Server Card](https://modelcontextprotocol.io/seps/2127-mcp-server-cards)
+at `https://sosumi.ai/mcp/server-card`,
+the location that the
+[Server Card extension](https://github.com/modelcontextprotocol/ext-server-card/blob/main/docs/discovery.md)
+reserves for a server at `https://sosumi.ai/mcp`.
+Clients can read it to discover the server before they connect.
+The AI Catalog at `/.well-known/ai-catalog.json` links to the card,
+and `/.well-known/mcp/server-card.json`,
+which Sosumi used before the extension,
+serves the same card.
+
+`src/lib/server-card.ts` builds the card from `server.json`,
+so a release updates the card's name, description, version, and icons
+with no other change.
+The card's `supportedProtocolVersions` come from the MCP SDK.
+
 #### Plugin
 
 The [`plugin`](plugin) folder packages the MCP server and the [agent skill](#ai-agent-skill)

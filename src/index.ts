@@ -3,6 +3,7 @@ import { type Context, Hono } from "hono"
 import { accepts } from "hono/accepts"
 import { cache } from "hono/cache"
 import { cors } from "hono/cors"
+import { etag } from "hono/etag"
 import { HTTPException } from "hono/http-exception"
 import { trimTrailingSlash } from "hono/trailing-slash"
 import {
@@ -39,11 +40,19 @@ import {
   renderHIGTableOfContents,
 } from "./lib/hig"
 import { EmptyContentError } from "./lib/markdown"
-import { createMcpServer, MCP_SERVER_INFO } from "./lib/mcp"
+import { createMcpServer } from "./lib/mcp"
 import { handleShareImage, OG_IMAGE_PATH } from "./lib/og"
 import { fetchDocumentationPage, renderFromJSON } from "./lib/reference"
 import { RESPONSE_CACHE_NAME } from "./lib/response-cache"
 import { searchAppleDeveloperDocs } from "./lib/search"
+import {
+  buildServerCard,
+  LEGACY_SERVER_CARD_PATH,
+  SERVER_CARD_CORS_HEADERS,
+  SERVER_CARD_HEADERS,
+  SERVER_CARD_MEDIA_TYPE,
+  SERVER_CARD_PATH,
+} from "./lib/server-card"
 import {
   createSkillIndex,
   loadSkill,
@@ -157,7 +166,7 @@ app.use("*", async (c, next) => {
       `</.well-known/ard.json>; rel="ard"; type="${AI_CATALOG_MEDIA_TYPE}"`,
       `</.well-known/ai-catalog.json>; rel="ai-catalog"; type="${AI_CATALOG_MEDIA_TYPE}"`,
       '</.well-known/agent-card.json>; rel="service-desc"; type="application/json"',
-      '</.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json"',
+      `<${SERVER_CARD_PATH}>; rel="service-desc"; type="${SERVER_CARD_MEDIA_TYPE}"`,
       '</SKILL.md>; rel="service-doc"',
       '</llms.txt>; rel="alternate"; type="text/markdown"',
     )
@@ -361,8 +370,8 @@ app.get("/.well-known/api-catalog", (c) => {
           anchor: `${origin}/mcp`,
           "service-desc": [
             {
-              href: `${origin}/.well-known/mcp/server-card.json`,
-              type: "application/json",
+              href: `${origin}${SERVER_CARD_PATH}`,
+              type: SERVER_CARD_MEDIA_TYPE,
             },
           ],
           "service-doc": [{ href: `${origin}/SKILL.md`, type: "text/markdown" }],
@@ -382,27 +391,24 @@ app.get("/.well-known/api-catalog", (c) => {
   )
 })
 
-app.get("/.well-known/mcp/server-card.json", (c) => {
-  const origin = new URL(c.req.url).origin
-
-  return c.json(
-    {
-      serverInfo: MCP_SERVER_INFO,
-      transport: {
-        type: "streamable-http",
-        endpoint: `${origin}/mcp`,
-      },
-      capabilities: {
-        tools: {},
-      },
-    },
-    200,
-    {
-      ...discoveryHeaders,
-      "Content-Type": "application/json; charset=utf-8",
-    },
-  )
-})
+// MCP Server Card (SEP-2127) at the location that the extension reserves,
+// `<streamable-http-url>/server-card`.
+// The pre-SEP path serves the same card for clients that already use it.
+// `etag()` adds an `ETag` and answers a matching `If-None-Match` with 304.
+// Its 304 response keeps only caching headers,
+// so the first middleware adds the CORS headers after it runs.
+app.on(
+  "GET",
+  [SERVER_CARD_PATH, LEGACY_SERVER_CARD_PATH],
+  async (c, next) => {
+    await next()
+    for (const [name, value] of Object.entries(SERVER_CARD_CORS_HEADERS)) {
+      c.res.headers.set(name, value)
+    }
+  },
+  etag(),
+  (c) => c.json(buildServerCard(new URL(c.req.url).origin), 200, SERVER_CARD_HEADERS),
+)
 
 app.get("/.well-known/agent-card.json", (c) => {
   const origin = new URL(c.req.url).origin
