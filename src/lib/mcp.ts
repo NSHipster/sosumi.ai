@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { HTTPException } from "hono/http-exception"
 import { z } from "zod"
+import serverJson from "../../server.json"
 import { logError } from "./errors"
 import type { ExternalPolicyEnv } from "./external"
 import { fetchExternalDocumentationMarkdown } from "./external"
@@ -12,9 +13,11 @@ import { searchAppleDeveloperDocs } from "./search"
 import { generateAppleDocUrl, normalizeDocumentationPath } from "./url"
 import { fetchVideoTranscriptMarkdown } from "./video"
 
+// The version comes from `server.json`,
+// so it matches the Server Card and the MCP Registry entry.
 export const MCP_SERVER_INFO = {
   name: PUBLISHER_DOMAIN,
-  version: "1.0.0",
+  version: serverJson.version,
 } as const
 
 /**
